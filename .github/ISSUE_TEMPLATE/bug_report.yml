@@ -1,0 +1,96 @@
+name: Bug report
+description: Report reproducible incorrect behavior in the plugin UI, tool, or Host integration. Do not include private session data.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve dsh-archive-cleaner. Please use only synthetic sessions or redacted descriptions. For data-loss or security issues, stop and use the repository's **Security → Report a vulnerability** flow instead of this public form.
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH version and build
+      description: Release channel, version, and desktop or other distribution.
+      placeholder: 0.3.0-rc.4 desktop
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Node.js version
+      placeholder: Windows 11 24H2, Node.js 24.x
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - Dark
+        - Light
+        - System / not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: entry-point
+    attributes:
+      label: Entry point
+      options:
+        - Sidebar footer batch dialog
+        - Archived-row context menu
+        - archived_sessions agent tool
+        - Install / reload / unload
+        - Diagnostics or HTTP route
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use a disposable DSH home and synthetic archived sessions if deletion is involved.
+      placeholder: |
+        1. Create and archive a synthetic session…
+        2. Open the dialog…
+        3. Confirm…
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact UI message, result code, or diagnostic shape when possible.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Redacted diagnostics (optional)
+      description: Remove real titles, IDs, prompts, attachment contents, tokens, and local paths.
+      render: text
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I reproduced this on DSH 0.3.0-rc.4 or included enough version detail for a compatibility issue.
+          required: true
+        - label: I removed private session content, credentials, and personal paths from this report.
+          required: true
+        - label: This is not a security or data-loss report, which belongs in private vulnerability reporting.
+          required: true
