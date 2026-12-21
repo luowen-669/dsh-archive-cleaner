@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['22.13.0', '24']
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Syntax, manifest, privacy, docs, and unit tests
+        run: npm run check
+
+  package:
+    name: Release artifact dry run
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build and inspect tarball
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm pack
+          tar -tzf dsh-archive-cleaner-*.tgz
+          sha256sum dsh-archive-cleaner-*.tgz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload package for maintainers
+        uses: actions/upload-artifact@v4
+        with:
+          name: dsh-archive-cleaner-package
+          path: |
+            dsh-archive-cleaner-*.tgz
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
