@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Archived session cleaner">
+  <rect x="6" y="8" width="24" height="6.5" rx="1.8" fill="none" stroke="#5A6B85" stroke-width="2"/>
+  <path d="M9 14.5 V25 A2.5 2.5 0 0 0 11.5 27.5 H20" fill="none" stroke="#5A6B85" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27 14.5 V19.5" fill="none" stroke="#5A6B85" stroke-width="2" stroke-linecap="round"/>
+  <path d="M13.5 20 H21.5" fill="none" stroke="#5A6B85" stroke-width="2" stroke-linecap="round"/>
+  <rect x="23.5" y="22" width="4.2" height="4.2" rx="1" fill="#C2544D"/>
+  <rect x="28.6" y="25.6" width="2.8" height="2.8" rx="0.8" fill="#C2544D" opacity="0.78"/>
+  <rect x="24.6" y="28.2" width="2.2" height="2.2" rx="0.7" fill="#C2544D" opacity="0.55"/>
+</svg>
