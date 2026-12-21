@@ -1,0 +1,36 @@
+name: Feature request
+description: Propose a user-visible improvement or a new DSH compatibility target.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to accomplish, and what currently gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the interaction, safety expectations, and what should happen on failure.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: input
+    id: compatibility
+    attributes:
+      label: DSH version or platform this concerns
+      placeholder: 0.3.0-rc.4 / Windows desktop
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Deletion safety
+      options:
+        - label: I described how the proposal behaves for running sessions, untracked resident agents, shared attachments, partial failure, and retry.
+          required: false
