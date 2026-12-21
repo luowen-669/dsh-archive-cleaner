@@ -1,0 +1,72 @@
+# Security Policy
+
+`dsh-archive-cleaner` permanently deletes local session data. Bugs in its
+guardrails, path validation, attachment accounting, or host integration can
+cause data loss, so reports about those boundaries are treated as security
+issues even when they are not remote-code-execution vulnerabilities.
+
+## Supported versions
+
+| Version | Supported | Runtime baseline |
+|---|---|---|
+| 1.0.x | Yes | DSH `0.3.0-rc.4`, Node.js 22.13+ |
+| < 1.0.0 | No | Unreleased development builds |
+
+DSH release candidates change internal contracts. A report that a newer DSH
+version refuses to load the plugin or exposes a new destructive edge is in
+scope for this policy even if the table above has not been updated yet.
+
+## Reporting a vulnerability
+
+Prefer GitHub's private vulnerability reporting: open this repository's
+**Security** tab and choose **Report a vulnerability**. That creates a private
+advisory visible only to you and the maintainers. If private reporting is not
+enabled, open a minimal issue asking the maintainer for a private channel and
+do not include exploit details or personal data in that issue.
+
+Please include:
+
+- plugin version, DSH version and build channel, operating system, and Node.js
+  version;
+- the affected operation (`list`, UI delete, HTTP delete, tool delete, install,
+  or unload);
+- a minimal reproduction using synthetic sessions under a temporary `DSH_HOME`;
+- which invariant failed: an unarchived session was touched, a running agent
+  was interrupted, a shared attachment was removed, a path escaped the
+  persistence root, an unauthenticated/cross-origin request could delete, or a
+  registry/file state was left unsafe;
+- redacted logs or screenshots. Never send real session titles, prompts,
+  credentials, access tokens, or attachment contents.
+
+Maintainers will confirm receipt, reproduce against a disposable fixture, and
+coordinate disclosure through the private advisory. Please leave reasonable
+time for a fix and release before publishing details.
+
+## What is not a vulnerability
+
+- The target user can delete their own archived sessions by design. The plugin
+  has no undo; the confirmation dialog and runtime guardrails are the safety
+  boundary, not a claim that deletion is reversible.
+- A running agent or an idle resident agent whose handle predates plugin load is
+  refused. Refusal is an intentional guardrail; reports that it should silently
+  kill such an agent are feature requests.
+- Files outside DSH's active stores (manual backups, disk snapshots, exports)
+  are out of scope and are never promised to be deleted.
+- Vulnerabilities in DSH itself should be reported to the DSH maintainers.
+  Report integration-relevant behavior here only if this plugin makes the
+  impact worse.
+
+## Security design
+
+The trust boundary, input validation, same-origin HTTP rules, cascade ordering,
+and conservative attachment policy are documented in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The short version:
+
+- only IDs already in `workspaceRegistry.archivedSessionIds` are accepted;
+- IDs must match `session-<uuid>` and discovered paths must stay inside the
+  configured persistence roots;
+- the renderer endpoint requires same-origin browser metadata plus a custom
+  protocol header and JSON media type; it does not bypass DSH authentication;
+- a running agent is never cancelled for deletion;
+- attachments shared with any surviving session are retained; unreadable
+  survivor state aborts reclamation for the whole batch.
