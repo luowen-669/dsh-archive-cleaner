@@ -1,0 +1,20 @@
+# Dependencies and package-manager state
+node_modules/
+.pnpm-store/
+
+# Release and coverage artifacts
+*.tgz
+coverage/
+
+# Local editor / OS state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+
+# Local DSH homes, profiles, or test fixtures
+.dsh/
+tmp/
+.tmp/
