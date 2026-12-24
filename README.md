@@ -2,9 +2,11 @@
 
 **给 DeepSeek Harness（DSH）补上真正的“永久删除已归档会话”。**
 
-简体中文 · [English](README.en.md) · [架构与安全边界](docs/ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md)
+简体中文 · [English](README.en.md) · [源码仓库](https://github.com/luowen-669/dsh-archive-cleaner) · [架构与安全边界](docs/ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md)
 
-`DSH 0.3.0-rc.4` · `Node.js ≥ 22.13` · `零运行时依赖` · `MIT`
+仓库地址：<https://github.com/luowen-669/dsh-archive-cleaner>
+
+`DSH 0.3.0-rc.5` · `Node.js ≥ 22.13` · `零运行时依赖` · `MIT`
 
 ---
 
@@ -24,7 +26,7 @@ DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记�
 
 ## 安装
 
-要求 DSH 桌面版 `0.3.0-rc.4`（Windows 已实机验证）及 Node.js `22.13+`。运行时只用 Node 内置模块，不需要安装任何 npm 依赖，也没有构建步骤。
+要求 DSH 桌面版 `0.3.0-rc.5`（Windows 已实机验证）及 Node.js `22.13+`。运行时只用 Node 内置模块，不需要安装任何 npm 依赖，也没有构建步骤。
 
 ### 从源码目录安装（已实机验证）
 
@@ -198,8 +200,8 @@ curl --cookie "<your-dsh-session-cookie>" http://127.0.0.1:<port>/archive-cleane
 
 ## 兼容性
 
-- 实机基线：**Windows 桌面、DSH `0.3.0-rc.4`、暗色主题**。`package.json` 的 `engines.dsh` 为 `^0.3.0-rc.4`，`engines.node` 为 `>=22.13.0`。
-- 对 `KvTable.delete`、`domain/changed`、`AgentHandle.dispose` 等公开行为有直接依赖；对 rc.4 实例内部字段（`detachSession`、`setState/enqueueOperation`、JSONL 热缓存、SQLite `_deleteSession` 等）逐项做存在性探测，缺失时降级为跳过/警告/拒绝。
+- 实机基线：**Windows 桌面、DSH `0.3.0-rc.5`、暗色主题**。`package.json` 的 `engines.dsh` 为 `^0.3.0-rc.5`，`engines.node` 为 `>=22.13.0`。
+- 对 `KvTable.delete`、`domain/changed`、`AgentHandle.dispose` 等公开行为有直接依赖；对 rc.5 实例内部字段（`detachSession`、`setState/enqueueOperation`、JSONL 热缓存、SQLite `_deleteSession` 等）逐项做存在性探测，缺失时降级为跳过/警告/拒绝。
 - 未在 macOS/Linux 的 DSH 桌面上实机运行；纯核心、Host 替身与 Client 契约测试在 CI 的 Linux/Windows 上覆盖 Node 22/24。浅色主题未逐屏截图，但 CSS 以语义 token 与 `color-mix()` 表达，不包含固定调色板（原创图标除外）。
 - DSH 升级后先跑 `npm run check`，再在实际安装的 profile 中观察 `/archive-cleaner/diagnostics`、确认空闲 Agent 仍能安全释放、附件回收仍正确。不要在没有回归验证的新 DSH 版本上直接对重要归档执行批量删除。
 
@@ -221,7 +223,7 @@ npm run check
 
 测试只使用 Node 内置模块和操作系统临时目录里的合成会话，不连接真实 `.dsh`。覆盖范围包括级联删除与共享附件保留、独占文件别名回收、派生缓存清理、五种占用拒绝、幽灵条目、批量 `all`、存活会话不可读时放弃附件回收、损坏日志清理、路径穿越防御、并发重复删除串行、空闲 Agent 经句柄释放、运行中/未跟踪 Agent 拒绝与包装恢复、HTTP 同源/方法/协议头/媒体类型/大小/形状、工具调用与核心一致性、双语字典键与占位符、焦点/ARIA/颜色静态约束，以及九类结果分类回归。
 
-实机验收（DSH `0.3.0-rc.4`，暗色）：
+实机验收（DSH `0.3.0-rc.5`，暗色）：
 
 - 打开、全选、取消全选、单行切换、`Esc` 返回列表/关闭、焦点归还脚部按钮。
 - 已归档行菜单显示红色入口，未归档行不显示；单行弹窗只包含该会话。

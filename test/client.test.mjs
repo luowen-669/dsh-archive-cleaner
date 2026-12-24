@@ -167,7 +167,7 @@ test('shipped client has no test hooks and loads with no network or global side 
 
 test('package manifest, locales, icon, and README agree with the shipped bundle', () => {
   assert.equal(packageJson.type, 'module')
-  assert.equal(packageJson.engines.dsh, '^0.3.0-rc.4')
+  assert.equal(packageJson.engines.dsh, '^0.3.0-rc.5')
   assert.equal(packageJson.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(packageJson.dsh.client.platform, 'web')
   for (const file of ['index.js', 'client.js', 'lib/cleaner.js', 'cordis.patch.yml', 'icon.svg', 'locale/en.json', 'locale/zh.json', 'README.md']) {

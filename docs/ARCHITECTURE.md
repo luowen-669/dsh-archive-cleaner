@@ -1,7 +1,7 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner@1.0.0`
-against DeepSeek Harness `0.3.0-rc.4`. It is intended for contributors, plugin
+This document describes the implementation shipped as `dsh-archive-cleaner@1.0.1`
+against DeepSeek Harness `0.3.0-rc.5`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
 ## 1. Design goals
@@ -335,18 +335,18 @@ Network/HTTP handling:
   `color-mix()` toward `label-primary`; reduced-motion disables spinners and
   transitions.
 
-## 9. DSH rc.4 dependencies and degradation
+## 9. DSH rc.5 dependencies and degradation
 
 | Contract | Kind | If absent / fails |
 |---|---|---|
 | `webServer` exact route registration | Public plugin API | No routes; tool/UI state fails visibly, no hidden direct filesystem path |
-| `workspaceRegistry.archivedSessionIds` / `setState` / `enqueueOperation` | rc.4 instance surface; partially public semantics | Diagnostics report shape; commit may use `global.set` fallback or fail as `registry-update-failed` |
-| `entity.detachSession(id)` | rc.4 workspace entity method | Registry commit throws rather than leaving workspace row while removing archive ID |
+| `workspaceRegistry.archivedSessionIds` / `setState` / `enqueueOperation` | rc.5 instance surface; partially public semantics | Diagnostics report shape; commit may use `global.set` fallback or fail as `registry-update-failed` |
+| `entity.detachSession(id)` | rc.5 workspace entity method | Registry commit throws rather than leaving workspace row while removing archive ID |
 | `sessionPersistence.stat`, roots | Public-ish persistence surface | Corrupt stat falls back to rooted directory discovery; missing root yields ghost/error |
-| `coldLogMemo`, `listedHeaders`, `migrationPreparations`, tracker fields | rc.4 implementation details | Optional chaining / warnings; never required to locate arbitrary paths |
+| `coldLogMemo`, `listedHeaders`, `migrationPreparations`, tracker fields | rc.5 implementation details | Optional chaining / warnings; never required to locate arbitrary paths |
 | `sessionProjectionCache.table.delete(id)` | Cache table contract | Warning plus same-ID file sweep; record may remain as warning |
 | `sessionQuery.readTitle/listSessions/readSession` | Query service | Title optional; attachment GC skipped if inventory/survivors cannot be read |
-| `_observations`, `_db`, `_deleteSession` | rc.4 private members | Optional invalidation warnings; persisted search reconciles from missing log later |
+| `_observations`, `_db`, `_deleteSession` | rc.5 private members | Optional invalidation warnings; persisted search reconciles from missing log later |
 | `AgentRegistry.create/resume/createFromData`, `agents.get`, `agent.status`, `handle.dispose` | Public agent contracts wrapped by plugin | Untracked/running agents refused; original descriptors restored on unload |
 
 Diagnostics return only constructors/booleans/counts and tracked-handle totals.

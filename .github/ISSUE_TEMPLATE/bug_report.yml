@@ -12,7 +12,7 @@ body:
     id: plugin-version
     attributes:
       label: Plugin version
-      placeholder: 1.0.0
+      placeholder: 1.0.1
     validations:
       required: true
   - type: input
@@ -20,7 +20,7 @@ body:
     attributes:
       label: DSH version and build
       description: Release channel, version, and desktop or other distribution.
-      placeholder: 0.3.0-rc.4 desktop
+      placeholder: 0.3.0-rc.5 desktop
     validations:
       required: true
   - type: input
@@ -88,7 +88,7 @@ body:
     attributes:
       label: Before submitting
       options:
-        - label: I reproduced this on DSH 0.3.0-rc.4 or included enough version detail for a compatibility issue.
+        - label: I reproduced this on DSH 0.3.0-rc.5 or included enough version detail for a compatibility issue.
           required: true
         - label: I removed private session content, credentials, and personal paths from this report.
           required: true

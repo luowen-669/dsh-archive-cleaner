@@ -1,6 +1,6 @@
 {
   "name": "dsh-archive-cleaner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Permanently delete archived DeepSeek Harness sessions from the sidebar, with a confirmation dialog, cascade cleanup, and an archived_sessions agent tool.",
   "author": "dsh-archive-cleaner contributors",
   "homepage": "https://github.com/luowen-669/dsh-archive-cleaner#readme",
@@ -45,7 +45,7 @@
   ],
   "engines": {
     "node": ">=22.13.0",
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.5"
   },
   "dsh": {
     "bundle": {

@@ -8,6 +8,33 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.0.1] - 2026-12-23
+
+Compatibility and metadata release. No runtime behavior was changed.
+
+### Changed
+
+- Raised `engines.dsh` to `^0.3.0-rc.5` and moved the documented baseline to
+  DeepSeek Harness `0.3.0-rc.5` after a live desktop pass on Windows: the bundle
+  loads as `include:archive-cleaner` (`enabled: true`, `fiberPhase: active`),
+  the `archived_sessions` tool is registered, all 25 repository tests pass, and
+  real deletion through the plugin completed without errors.
+- Updated version references in both READMEs, `SECURITY.md`, the architecture
+  notes, the contributor guide, and the issue templates.
+- Linked the source repository from the plugin introduction page: the README
+  headers and both locale descriptions now point to
+  https://github.com/luowen-669/dsh-archive-cleaner.
+
+### Compatibility
+
+- DSH `0.3.0-rc.5` on Windows desktop is the supported baseline. The Host
+  internals the plugin probes (`detachSession`, `setState/enqueueOperation`,
+  JSONL hot caches, SQLite `_deleteSession`) are still present in this release.
+- Unchanged conflict surface versus other installed bundles: the tool name
+  `archived_sessions`, the `/archive-cleaner/*` routes, and the
+  `sidebar.footer.action` / `shell.overlay` /
+  `sidebar.workspaces.session.menu.item` slots remain unique in this profile.
+
 ## [1.0.0] - 2026-12-21
 
 First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
@@ -70,5 +97,6 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.1
 [1.0.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.0

@@ -2,9 +2,11 @@
 
 **Real permanent deletion for archived DeepSeek Harness (DSH) sessions.**
 
-[简体中文](README.md) · English · [Architecture & security boundaries](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · English · [Source repository](https://github.com/luowen-669/dsh-archive-cleaner) · [Architecture & security boundaries](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-`DSH 0.3.0-rc.4` · `Node.js ≥ 22.13` · `zero runtime dependencies` · `MIT`
+Repository: <https://github.com/luowen-669/dsh-archive-cleaner>
+
+`DSH 0.3.0-rc.5` · `Node.js ≥ 22.13` · `zero runtime dependencies` · `MIT`
 
 ---
 
@@ -28,7 +30,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 
 ## Installation
 
-Requires the DSH desktop app `0.3.0-rc.4` (verified on Windows) and Node.js `22.13+`. Runtime code uses Node built-ins only: there are no npm dependencies to install and no build step.
+Requires the DSH desktop app `0.3.0-rc.5` (verified on Windows) and Node.js `22.13+`. Runtime code uses Node built-ins only: there are no npm dependencies to install and no build step.
 
 ### From a source checkout (verified in the live desktop app)
 
@@ -182,8 +184,8 @@ Three routes live on DSH `webServer`, are removed when the plugin unloads, and r
 
 ## Compatibility
 
-- Exercised baseline: **Windows desktop, DSH `0.3.0-rc.4`, dark theme**. `engines.dsh` is `^0.3.0-rc.4`; `engines.node` is `>=22.13.0`.
-- Public behavior such as `KvTable.delete`, `domain/changed`, and `AgentHandle.dispose` is used directly. rc.4 internals such as `detachSession`, `setState/enqueueOperation`, JSONL hot caches, and SQLite `_deleteSession` are probed individually; absence degrades to a skip, warning, or refusal rather than a blind destructive write.
+- Exercised baseline: **Windows desktop, DSH `0.3.0-rc.5`, dark theme**. `engines.dsh` is `^0.3.0-rc.5`; `engines.node` is `>=22.13.0`.
+- Public behavior such as `KvTable.delete`, `domain/changed`, and `AgentHandle.dispose` is used directly. rc.5 internals such as `detachSession`, `setState/enqueueOperation`, JSONL hot caches, and SQLite `_deleteSession` are probed individually; absence degrades to a skip, warning, or refusal rather than a blind destructive write.
 - The DSH desktop app has not been exercised on macOS/Linux. Core, Host fake, and Client contract tests run on Linux and Windows with Node 22/24 in CI. Light theme has not been screenshot-reviewed screen by screen, but CSS is token-based plus `color-mix()`, with no fixed palette except the original icon.
 - After a DSH upgrade, run `npm run check`, inspect `/archive-cleaner/diagnostics` in the live profile, confirm idle-agent release and attachment GC, and avoid batch-deleting important archives on an unverified release candidate.
 
@@ -205,7 +207,7 @@ npm run check
 
 Tests use only Node built-ins and synthetic sessions under OS temp directories; they never connect to a real DSH home. Coverage includes cascade deletion and shared-attachment retention, exclusive file aliases, derived cache cleanup, five busy refusals, ghost entries, `all`, aborting GC when survivors are unreadable, corrupt-log registry cleanup, traversal-shaped IDs, serialized duplicate deletion, owned idle-agent release, refusal/restoration for running and untracked agents, HTTP same-origin/method/protocol-header/media-type/size/shape rules, tool/core consistency, bilingual dictionary key/placeholder parity, focus/ARIA/color static constraints, and nine result-classification regressions.
 
-Live acceptance on DSH `0.3.0-rc.4` dark desktop covered opening and dismissing the dialog, select-all and partial selection, `Esc` back/close, focus restoration, archived-only context-menu item, scoped single-session dialog, and a real delete of a synthetic idle archived fixture: green success, directory/checkpoint/registry removed, footer count updated live, original archived logs unchanged. Those acceptance fixtures were created at runtime and removed; none ship with the repository.
+Live acceptance on DSH `0.3.0-rc.5` dark desktop covered opening and dismissing the dialog, select-all and partial selection, `Esc` back/close, focus restoration, archived-only context-menu item, scoped single-session dialog, and a real delete of a synthetic idle archived fixture: green success, directory/checkpoint/registry removed, footer count updated live, original archived logs unchanged. Those acceptance fixtures were created at runtime and removed; none ship with the repository.
 
 Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
