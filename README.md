@@ -19,6 +19,7 @@ DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记�
 - **侧栏批量清理**：底部新增带垃圾桶图标的 **清理已归档**，数字实时等于归档数量。弹窗列出标题、短 ID、更新时间、日志大小、运行/不可读状态；支持全选、取消全选、逐行勾选、键盘焦点陷阱、`Esc` 回退与焦点归还。
 - **单条清理**：只给已归档会话的右键 / “…”菜单增加红色 **永久删除…**，复用同一个确认与结果流程；未归档行不显示。
 - **给智能体使用**：`archived_sessions` 支持 `list`、指定 `sessionIds` 或 `all` 批量删除，返回面向模型的文本和机器可读的逐项摘要。
+- **一键更新**：侧栏底部“清理已归档”右侧的刷新图标会查询 GitHub 最新 Release；发现新版本时点一次「一键更新到 vX.Y.Z」，即从 GitHub 下载源码、校验包身份后替换已安装文件，并自动请求重载插件。
 - **一次删干净**：会话目录、投影缓存、持久化/查询热缓存、工作区登记、归档/置顶集合、仅被这些会话引用的托管附件，以及相应的派生图片缓存。
 - **该保留的坚决保留**：未归档会话、运行中的 Agent、与其他存活会话共享的附件、DSH 活跃存储之外的备份都不会被这次操作触碰。
 - **结果不说谎**：全部成功、仅清掉幽灵登记、部分失败、部分跳过、全部跳过、成功但有残留警告分别呈现；超时/断网标成“结果未知”，引导先重新读取列表，而不是把未收到响应当成确定失败。
@@ -60,6 +61,26 @@ plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
 ```
 
 Host 重载后 Client 会通过 HMR 收到新代码。重载会重置句柄跟踪表，因此调试驻留 Agent 行为前也应重启一次 DSH。
+
+### 一键更新（从 GitHub 获取源码）
+
+1. 点击侧栏底部 **清理已归档** 右侧的刷新图标，插件会请求 GitHub Releases API 检查最新正式版。
+2. 已是新版时对话框显示「已是最新版本 vX.Y.Z」；有新版本时显示版本号与发布说明，并给出 **一键更新到 vX.Y.Z** 按钮。
+3. 点击后 Host 从 `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/vX.Y.Z` 下载该标签的源码压缩包（GitHub 会重定向到 `codeload.github.com`），在临时目录解压并校验：包名必须是 `dsh-archive-cleaner`、版本必须等于 Release 标签、`engines.dsh` 与必需文件必须齐全、归档不得含绝对路径、`..` 或符号链接。
+4. 校验通过后先把当前受管文件备份到 `%USERPROFILE%\.dsh\dsh-archive-cleaner\backups\<旧版本>-to-<新版本>-<时间戳>\`，再替换 `index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、README/CHANGELOG/LICENSE 等根文件与 `lib/`、`locale/`、`docs/` 目录。源码仓库里的 `.git/`、`tests/`、`scripts/`、`.github/` 不会被触碰；替换失败会自动从备份还原。
+5. 写入完成后请求 DSH HMR 重新组合 `include:archive-cleaner`；对话框提示「已请求重新加载」，若界面未变化重启 DSH 即可。
+
+更新只访问固定仓库 `luowen-669/dsh-archive-cleaner` 的 GitHub API 与归档下载地址，不接受用户提供的 URL 或任意文件路径。未登录 GitHub 时受其匿名 API 速率限制（每小时 60 次）；查询结果在内存中缓存 2 分钟。备份不会自动删除，需要磁盘空间时请手动清理。
+
+```sh
+# 只检查（只读，返回当前版本、最新版本、是否可更新）
+curl --cookie "<your-dsh-session-cookie>" http://127.0.0.1:<port>/archive-cleaner/update/check
+
+# 执行更新（与界面同一个入口）
+curl --cookie "<your-dsh-session-cookie>" -X POST \
+  -H "content-type: application/json" -H "x-dsh-archive-cleaner: 1" \
+  -d "{}" http://127.0.0.1:<port>/archive-cleaner/update
+```
 
 ## 使用
 
@@ -180,13 +201,15 @@ DSH 归档刚结束的会话时只隐藏它，并不会自动销毁驻留的空�
 
 ## HTTP 接口
 
-三个路由注册在 DSH `webServer` 上，随插件卸载注销。它们仍受宿主会话认证保护，不会绕过 DSH 登录态；渲染进程使用的删除路由额外要求同源与自定义协议头。
+五个路由注册在 DSH `webServer` 上，随插件卸载注销。它们仍受宿主会话认证保护，不会绕过 DSH 登录态；渲染进程使用的删除与更新路由额外要求同源与自定义协议头。
 
 | 方法与路径 | 用途与约束 |
 |---|---|
 | `GET /archive-cleaner/state` | 返回 `{ok,version,count,items,deleting}`；不返回本机路径或会话正文 |
 | `POST /archive-cleaner/delete` | `Content-Type: application/json*`、`x-dsh-archive-cleaner: 1`；体 ≤ 64 KiB；体为 `{"ids":[...]}` 或 `{"all":true}` |
 | `GET /archive-cleaner/diagnostics` | 只返回服务形状、计数、句柄跟踪安装状态；无标题、无 ID、无内容 |
+| `GET /archive-cleaner/update/check` | 查询 GitHub 最新 Release，返回 `{ok,repo,repoUrl,currentVersion,latestVersion,updateAvailable,releaseUrl,publishedAt,notes}`；只读 |
+| `POST /archive-cleaner/update` | 要求 `Content-Type: application/json*` 与 `x-dsh-archive-cleaner: 1`；体为 `{}` 或 `{"version":"X.Y.Z"}`（只能等于最新 Release）；下载源码、备份并替换受管文件，返回 `{ok,updated,fromVersion,toVersion,backupDir,reload}` |
 
 `Sec-Fetch-Site: cross-site` 被拒绝，`Origin: null` 被拒绝，带 `Origin` 时必须与 `Host` 同源。拒绝状态包括 `400 missing-protocol-header`、`400 invalid-json`、`400 invalid-request`、`403 forbidden`、`405`（带 `Allow`）、`413 body-too-large`、`415 unsupported-media-type`。所有异常都转为 JSON；宿主关闭时路由清理函数同步注销。
 
@@ -217,7 +240,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | 用 Node 解析 Host、核心与 Client 三个入口 |
 | `npm run check:manifest` | 发布清单审计：包元数据、导出路径、社区文件、本地 Markdown 链接、LF、隐私路径残留 |
-| `npm test` | 25 个测试：核心 13、Host 6、Client 契约与结果分类 6 |
+| `npm test` | 31 个测试：核心 13、更新器 6、Host 6、Client 契约与结果分类 6 |
 | `npm run check` | 以上全部 |
 | `npm pack --dry-run` | 检查最终发布包内容，不写入 registry |
 

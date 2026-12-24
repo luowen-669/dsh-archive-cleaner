@@ -8,6 +8,44 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.1.0] - 2026-12-24
+
+One-click self-update from GitHub.
+
+### Added
+
+- A refresh button beside **Clean archived** opens a plugin update dialog. It
+  checks the latest published GitHub Release and, when a newer version exists,
+  offers one click to update to it.
+- `lib/updater.js`: checks `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/releases/latest`,
+  downloads the source tarball for that tag from GitHub, extracts it with a
+  dependency-free tar.gz reader, and validates package name, version,
+  `engines.dsh`, required files, and the absence of absolute paths, `..`, or
+  symbolic links before touching the installation.
+- Safe apply step: managed runtime files (`index.js`, `client.js`,
+  `cordis.patch.yml`, icon, README/CHANGELOG/LICENSE, `package.json`, `lib/`,
+  `locale/`, `docs/`) are backed up under
+  `~/.dsh/dsh-archive-cleaner/backups/<from>-to-<to>-<timestamp>/` and replaced
+  in place; `.git`, tests, scripts, and workflows in a source checkout stay
+  untouched. A failed apply restores the backup.
+- Host routes `GET /archive-cleaner/update/check` and
+  `POST /archive-cleaner/update`, both same-origin gated; the POST requires the
+  existing `x-dsh-archive-cleaner: 1` protocol header and only targets the
+  latest release of the fixed repository (no user-supplied URLs or downgrades).
+- After a successful file replacement the plugin asks DSH HMR to recompose
+  `include:archive-cleaner`; if HMR is unavailable the dialog tells the user to
+  restart DSH.
+- Six updater tests (semver ordering, cached release check, end-to-end apply
+  with backup, version mismatch refusal, archive traversal/symlink refusal,
+  already-current no-op).
+
+### Changed
+
+- Version bumped to `1.1.0`; diagnostics report `1.1.0`.
+- READMEs, package description, and locale descriptions document the update
+  button, update flow, backup location, and new HTTP routes.
+- Test count is now 31 (core 13, updater 6, Host 6, Client 6).
+
 ## [1.0.1] - 2026-12-23
 
 Compatibility and metadata release. No runtime behavior was changed.
@@ -97,6 +135,7 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.1.0
 [1.0.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.1
 [1.0.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.0

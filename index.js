@@ -8,6 +8,7 @@
  */
 
 import { createArchiveCleaner } from './lib/cleaner.js'
+import { createUpdater, UpdateError } from './lib/updater.js'
 
 export const name = 'archive-cleaner'
 export const inject = [
@@ -23,6 +24,8 @@ const ROUTE = {
   state: '/archive-cleaner/state',
   delete: '/archive-cleaner/delete',
   diagnostics: '/archive-cleaner/diagnostics',
+  updateCheck: '/archive-cleaner/update/check',
+  update: '/archive-cleaner/update',
 }
 const PROTOCOL_HEADER = 'x-dsh-archive-cleaner'
 const MAX_BODY_BYTES = 64 * 1024
@@ -277,6 +280,36 @@ function buildTool(cleaner) {
 export function apply(ctx) {
   const cleaner = createArchiveCleaner(ctx, { logger: ctx.logger ?? console })
   ctx.effect(() => () => cleaner.dispose(), 'archive-cleaner: tracked Agent handles')
+  const updater = createUpdater(ctx, { logger: ctx.logger ?? console })
+
+  /**
+   * Ask DSH's HMR service to recompose this profile plugin after its files
+   * were replaced. Best effort: if HMR is unavailable the reply tells the
+   * caller to restart DSH instead.
+   */
+  const scheduleReload = () => {
+    const hmr = typeof ctx.get === 'function' ? ctx.get('hmr') : undefined
+    if (hmr === undefined || typeof hmr.runExclusive !== 'function' || typeof hmr.reconcileProfile !== 'function') {
+      return 'restart-required'
+    }
+    const timer = setTimeout(() => {
+      Promise.resolve()
+        .then(() => hmr.runExclusive(() => hmr.reconcileProfile(['include:archive-cleaner'])))
+        .catch((error) => {
+          ;(ctx.logger ?? console).warn?.(`[archive-cleaner] reload after update failed: ${error instanceof Error ? error.message : String(error)}`)
+        })
+    }, 900)
+    if (typeof timer.unref === 'function') timer.unref()
+    return 'scheduled'
+  }
+
+  const sendUpdateError = (response, error) => {
+    if (error instanceof UpdateError) {
+      sendJson(response, error.status, { ok: false, error: error.code, message: error.message })
+      return
+    }
+    sendJson(response, 500, { ok: false, error: 'internal-error', message: error instanceof Error ? error.message : String(error) })
+  }
 
   // Browser-facing same-origin API.
   ctx.inject(['webServer'], (host) => {
@@ -396,6 +429,77 @@ export function apply(ctx) {
           sendJson(response, 200, { ok: true, diagnostics: cleaner.diagnostics() })
         },
       }, 'archive-cleaner.diagnostics')
+
+      register({
+        kind: 'exact',
+        path: ROUTE.updateCheck,
+        handler: async (request, response) => {
+          if (request.method !== 'GET' && request.method !== 'HEAD') {
+            response.writeHead(405, { allow: 'GET, HEAD', 'cache-control': 'no-store' })
+            response.end()
+            return
+          }
+          try {
+            const info = await updater.check({ force: false })
+            if (request.method === 'HEAD') {
+              response.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
+              response.end()
+              return
+            }
+            sendJson(response, 200, info)
+          } catch (error) {
+            sendUpdateError(response, error)
+          }
+        },
+      }, 'archive-cleaner.update-check')
+
+      register({
+        kind: 'exact',
+        path: ROUTE.update,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST', 'cache-control': 'no-store' })
+            response.end()
+            return
+          }
+          if (headerText(request.headers[PROTOCOL_HEADER]) !== '1') {
+            sendJson(response, 400, { ok: false, error: 'missing-protocol-header', message: 'Missing archive-cleaner request header.' })
+            return
+          }
+          const contentType = headerText(request.headers['content-type']).toLowerCase()
+          if (!contentType.startsWith('application/json')) {
+            sendJson(response, 415, { ok: false, error: 'unsupported-media-type', message: 'Content-Type must be application/json.' })
+            return
+          }
+          let body
+          try {
+            body = await readJsonBody(request, MAX_BODY_BYTES)
+          } catch (error) {
+            const tooLarge = error?.code === 'BODY_TOO_LARGE'
+            sendJson(response, tooLarge ? 413 : 400, {
+              ok: false,
+              error: tooLarge ? 'body-too-large' : 'invalid-json',
+              message: error instanceof Error ? error.message : String(error),
+            })
+            return
+          }
+          if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'The update body must be a JSON object.' })
+            return
+          }
+          if (body.version !== undefined && (typeof body.version !== 'string' || body.version.length === 0 || body.version.length > 64)) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'version must be a non-empty semantic version string.' })
+            return
+          }
+          try {
+            const result = await updater.update(body.version === undefined ? {} : { version: body.version })
+            const reload = result.updated ? scheduleReload() : 'none'
+            sendJson(response, 200, { ...result, reload })
+          } catch (error) {
+            sendUpdateError(response, error)
+          }
+        },
+      }, 'archive-cleaner.update')
 
       return () => {
         for (const dispose of disposers.reverse()) {

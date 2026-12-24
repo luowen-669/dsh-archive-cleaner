@@ -84,17 +84,21 @@ async function invoke(routes, path, options) {
   return { status: res.status, headers: res.headers, json, raw: res.body }
 }
 
-test('Host apply registers three routes, one tool, and cleans all of them up', async (t) => {
+test('Host apply registers five routes, one tool, and cleans all of them up', async (t) => {
   const { routes, tools, cleanups } = await activated(t)
   assert.deepEqual([...routes.keys()].sort(), [
     '/archive-cleaner/delete',
     '/archive-cleaner/diagnostics',
     '/archive-cleaner/state',
+    '/archive-cleaner/update',
+    '/archive-cleaner/update/check',
   ])
   assert.deepEqual([...routes.values()].map(entry => entry.label).sort(), [
     'archive-cleaner.delete',
     'archive-cleaner.diagnostics',
     'archive-cleaner.state',
+    'archive-cleaner.update',
+    'archive-cleaner.update-check',
   ])
   assert.equal(tools.length, 1)
   assert.equal(tools[0].name, 'archived_sessions')
@@ -231,7 +235,7 @@ test('diagnostics route reports service shape only', async (t) => {
   const res = await invoke(routes, '/archive-cleaner/diagnostics', { method: 'GET', headers: {} })
   assert.equal(res.status, 200)
   assert.equal(res.json.ok, true)
-  assert.equal(res.json.diagnostics.version, '1.0.1')
+  assert.equal(res.json.diagnostics.version, '1.1.0')
   assert.equal(res.json.diagnostics.registry.available, true)
   assert.equal(res.raw.includes('PRIVATE-TITLE'), false)
   assert.equal(res.raw.includes(sessionId(31)), false)

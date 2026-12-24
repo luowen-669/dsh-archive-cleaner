@@ -367,8 +367,44 @@ contracts are still present.
 - `test/client.test.mjs` loads the actual Client bundle in a Node `vm` with a
   fake loader, verifies registration/dictionaries, and tests the pure outcome
   classifier across nine result families.
+- `test/updater.test.mjs` builds real ustar/gzip archives in memory and covers
+  semver ordering, cached GitHub release checks, the full update apply with
+  backup and preserved `.git`/tests, version-mismatch refusal, traversal and
+  symlink refusal, and the already-current no-op.
 - `scripts/verify-release.mjs` audits metadata, exports, publish allowlist,
   community files, relative links, LF endings, and private-path residue.
 
 CI runs these on Linux and Windows with Node 22 and 24. The release workflow
 packs only after the same suite passes on a version tag.
+
+## 11. Self-update
+
+`lib/updater.js` is the only component that writes plugin files other than the
+session cleaner. `GET /archive-cleaner/update/check` calls the GitHub Releases
+API for the fixed repository `luowen-669/dsh-archive-cleaner` and caches the
+answer in memory for two minutes. `POST /archive-cleaner/update` (same-origin
+plus `x-dsh-archive-cleaner: 1`, JSON body `{}` or `{"version":"X.Y.Z"}`) then:
+
+1. refuses unless the requested version equals the latest release and is newer
+   than the version read from `package.json` on disk;
+2. downloads the tag's source tarball from
+   `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/v<tag>`
+   (redirected to `codeload.github.com`) under a 32 MiB archive / 96 MiB
+   extracted / 2000 file limit;
+3. extracts regular files and directories with a dependency-free tar reader,
+   rejecting absolute paths, `..`, and symlinks;
+4. verifies the staged package name, exact version, `engines.dsh`, and required
+   runtime files;
+5. copies the currently installed managed files into
+   `~/.dsh/dsh-archive-cleaner/backups/<from>-to-<to>-<timestamp>/files/`
+   with a `manifest.json`, replaces the managed files and directories in place
+   (package.json last), verifies the new version, and restores the backup if
+   any step fails.
+
+Managed items are `index.js`, `client.js`, `cordis.patch.yml`, `icon.svg`,
+`README.md`, `README.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
+`CODE_OF_CONDUCT.md`, `SECURITY.md`, `LICENSE`, `package.json`, and the `lib/`,
+`locale/`, `docs/` directories. `.git/`, `tests/`, `scripts/`, and `.github/`
+in a source checkout are never removed or overwritten. After a successful
+apply the Host asks DSH HMR to recompose `include:archive-cleaner`; if HMR is
+absent the reply reports `reload: "restart-required"`.

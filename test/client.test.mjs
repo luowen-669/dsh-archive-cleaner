@@ -64,6 +64,7 @@ test('client bundle id, exports, and slot registrations match the package', () =
   assert.deepEqual(registrations.map(({ options }) => [options.name, options.id, options.order]), [
     ['sidebar.footer.action', 'dsh-archive-cleaner', 20],
     ['shell.overlay', 'dsh-archive-cleaner-dialog', 900],
+    ['shell.overlay', 'dsh-archive-cleaner-update', 905],
     ['sidebar.workspaces.session.menu.item', 'dsh-archive-cleaner-delete', 650],
   ])
   for (const { component } of registrations) assert.equal(typeof component, 'function')

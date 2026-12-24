@@ -1,7 +1,7 @@
 {
   "name": "dsh-archive-cleaner",
-  "version": "1.0.1",
-  "description": "Permanently delete archived DeepSeek Harness sessions from the sidebar, with a confirmation dialog, cascade cleanup, and an archived_sessions agent tool.",
+  "version": "1.1.0",
+  "description": "Permanently delete archived DeepSeek Harness sessions from the sidebar, with a confirmation dialog, cascade cleanup, an archived_sessions agent tool, and one-click self-update from GitHub.",
   "author": "dsh-archive-cleaner contributors",
   "homepage": "https://github.com/luowen-669/dsh-archive-cleaner#readme",
   "bugs": {
@@ -62,8 +62,8 @@
     }
   },
   "scripts": {
-    "test": "node --test test/cleaner.test.mjs test/host.test.mjs test/client.test.mjs",
-    "check:syntax": "node --check index.js && node --check lib/cleaner.js && node --check client.js",
+    "test": "node --test test/cleaner.test.mjs test/updater.test.mjs test/host.test.mjs test/client.test.mjs",
+    "check:syntax": "node --check index.js && node --check lib/cleaner.js && node --check lib/updater.js && node --check client.js",
     "check:manifest": "node scripts/verify-release.mjs",
     "check": "npm run check:syntax && npm run check:manifest && npm test"
   },

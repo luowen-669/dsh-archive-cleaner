@@ -23,6 +23,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Batch cleanup:** the sidebar footer shows **Clean archived** with a live archived count. The dialog lists title, short ID, update time, log size, and availability. It supports select-all, clear-selection, per-row toggles, a keyboard focus trap, `Esc` to go back or close, and focus restoration.
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
+- **One-click update:** the refresh icon beside **Clean archived** asks GitHub for the latest release. When a newer version exists, one click on **Update to vX.Y.Z** downloads the source from GitHub, verifies the package identity, replaces the installed files, and asks DSH to reload the plugin.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, running agents, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
@@ -62,6 +63,26 @@ plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
 ```
 
 The Host reloads and the Client receives new code over HMR. Reloading resets the tracked-handle map, so restart DSH before judging resident-agent behavior.
+
+### One-click update (source fetched from GitHub)
+
+1. Click the refresh icon to the right of **Clean archived** in the sidebar footer. The plugin asks the GitHub Releases API for the latest published release.
+2. The dialog either reports **You are on the latest version, vX.Y.Z** or shows the new version, its release notes, and an **Update to vX.Y.Z** button.
+3. The Host downloads the source archive for that tag from `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/vX.Y.Z` (GitHub redirects to `codeload.github.com`), extracts it into a temporary directory, and verifies the package name (`dsh-archive-cleaner`), that the version equals the release tag, that `engines.dsh` and all required files are present, and that the archive has no absolute paths, `..`, or symbolic links.
+4. Before replacing anything, the current managed files are backed up to `%USERPROFILE%\.dsh\dsh-archive-cleaner\backups\<from>-to-<to>-<timestamp>\`. The update then replaces `index.js`, `client.js`, `cordis.patch.yml`, `icon.svg`, README/CHANGELOG/LICENSE, and the `lib/`, `locale/`, `docs/` directories. A source checkout's `.git/`, `tests/`, `scripts/`, and `.github/` are left untouched; a failed apply restores the backup automatically.
+5. After writing the files the plugin asks DSH HMR to recompose `include:archive-cleaner`; the dialog reports that a reload was requested. Restart DSH if the interface does not change by itself.
+
+The updater talks only to the fixed `luowen-669/dsh-archive-cleaner` GitHub API and archive URLs; it accepts no user-supplied URL or file path. Anonymous GitHub API calls are limited to 60 per hour, and check results are cached in memory for two minutes. Backups are not deleted automatically; remove them by hand when disk space matters.
+
+```sh
+# Check only (read-only: current version, latest version, availability)
+curl --cookie "<your-dsh-session-cookie>" http://127.0.0.1:<port>/archive-cleaner/update/check
+
+# Run the update (same endpoint the dialog uses)
+curl --cookie "<your-dsh-session-cookie>" -X POST \
+  -H "content-type: application/json" -H "x-dsh-archive-cleaner: 1" \
+  -d "{}" http://127.0.0.1:<port>/archive-cleaner/update
+```
 
 ## Usage
 
@@ -172,13 +193,15 @@ Unknown inspection failures are shown as “Cannot inspect” with the real reas
 
 ## HTTP routes
 
-Three routes live on DSH `webServer`, are removed when the plugin unloads, and remain behind the host's session authentication. The deletion route additionally requires same-origin browser metadata and a custom protocol header.
+Five routes live on DSH `webServer`, are removed when the plugin unloads, and remain behind the host's session authentication. The deletion and update routes additionally require same-origin browser metadata and a custom protocol header.
 
 | Method and path | Purpose / constraints |
 |---|---|
 | `GET /archive-cleaner/state` | Returns `{ok,version,count,items,deleting}`; no local paths or session bodies |
 | `POST /archive-cleaner/delete` | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body ≤ 64 KiB; `{"ids":[...]}` or `{"all":true}` |
 | `GET /archive-cleaner/diagnostics` | Service shape, counts, and handle-tracker status only; no titles, IDs, or content |
+| `GET /archive-cleaner/update/check` | Reads the latest GitHub Release and returns `{ok,repo,repoUrl,currentVersion,latestVersion,updateAvailable,releaseUrl,publishedAt,notes}`; read-only |
+| `POST /archive-cleaner/update` | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body is `{}` or `{"version":"X.Y.Z"}` (must equal the latest release); downloads the source, backs up, replaces managed files, and returns `{ok,updated,fromVersion,toVersion,backupDir,reload}` |
 
 `Sec-Fetch-Site: cross-site` is refused; `Origin: null` is refused; a present `Origin` must match `Host`. Rejections include `400 missing-protocol-header`, `400 invalid-json`, `400 invalid-request`, `403 forbidden`, `405` with `Allow`, `413 body-too-large`, and `415 unsupported-media-type`. Exceptions become JSON errors. Desktop users never need to call these routes manually; they exist for the Client, maintainers, and upgrade diagnostics.
 
@@ -201,7 +224,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 25 tests: core 13, Host 6, Client contracts/result classification 6 |
+| `npm test` | 31 tests: core 13, updater 6, Host 6, Client contracts/result classification 6 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 
