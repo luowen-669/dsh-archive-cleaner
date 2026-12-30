@@ -8,6 +8,26 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.4.0] - 2026-12-30
+
+### Removed
+
+- The in-plugin update entry points and their implementation are removed:
+  the plugin detail-page update card (`plugins.detail.section` registration),
+  the sidebar footer refresh button and update dialog, `createUpdateStore`,
+  `UpdateSection`, `UpdateDialog`, their locale keys, CSS, `RefreshIcon`, the
+  Host routes `GET /archive-cleaner/update/check` and
+  `POST /archive-cleaner/update`, the HMR reload helper, and their tests and
+  documentation. The Host registers only the three session-cleanup routes.
+- The standalone updater (`Update-ArchiveCleaner.cmd`,
+  `Update-ArchiveCleaner.ps1`, `scripts/update-standalone.mjs`) is the only
+  update path. `lib/updater.js` remains solely as its engine, including the
+  cross-process lock.
+
+### Changed
+
+- Version and diagnostics report `1.4.0`; test count is 44 (Host 6).
+
 ## [1.3.3] - 2026-12-30
 
 ### Fixed
@@ -305,7 +325,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.0
 [1.3.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.3
 [1.3.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.2
 [1.3.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.1

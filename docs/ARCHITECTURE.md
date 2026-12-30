@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner@1.3.3`
+This document describes the implementation shipped as `dsh-archive-cleaner@1.4.0`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -397,32 +397,42 @@ packs only after the same suite passes on a version tag.
 
 ## 11. Self-update
 
-`lib/updater.js` is the only component that writes plugin files other than the
-session cleaner. `GET /archive-cleaner/update/check` calls the GitHub Releases
-API for the fixed repository `luowen-669/dsh-archive-cleaner` and caches the
-answer in memory for two minutes. `POST /archive-cleaner/update` (same-origin
-plus `x-dsh-archive-cleaner: 1`, JSON body `{}` or `{"version":"X.Y.Z"}`) then:
+The standalone updater is the only update path. `lib/updater.js` is its engine
+and the only component that writes plugin files other than the session
+cleaner; `scripts/update-standalone.mjs`, `Update-ArchiveCleaner.ps1`, and
+`Update-ArchiveCleaner.cmd` run it outside DSH, so no plugin code or Host route
+is involved and the plugin does not need to be enabled or loadable.
 
-1. refuses unless the requested version equals the latest release and is newer
-   than the version read from `package.json` on disk;
-2. downloads the tag's source tarball from
+`check()` asks the GitHub Releases API for the fixed repository
+`luowen-669/dsh-archive-cleaner` and caches the answer in memory for two
+minutes; the CLI's `--check` reads it without writing. `update()` then:
+
+1. takes a cross-process lock file in the OS temp directory keyed by the
+   resolved installation path, refusing a second updater with
+   `update-in-progress` and taking over locks left by a dead process or older
+   than 30 minutes;
+2. refuses unless the requested version (when given) equals the latest release
+   and is newer than the version read from `package.json` on disk;
+3. downloads the tag's source tarball from
    `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/v<tag>`
    (redirected to `codeload.github.com`) under a 32 MiB archive / 96 MiB
    extracted / 2000 file limit;
-3. extracts regular files and directories with a dependency-free tar reader,
+4. extracts regular files and directories with a dependency-free tar reader,
    rejecting absolute paths, `..`, and symlinks;
-4. verifies the staged package name, exact version, `engines.dsh`, and required
+5. verifies the staged package name, exact version, `engines.dsh`, and required
    runtime files;
-5. copies the currently installed managed files into
+6. copies the currently installed managed files into
    `~/.dsh/dsh-archive-cleaner/backups/<from>-to-<to>-<timestamp>/files/`
    with a `manifest.json`, replaces the managed files and directories in place
    (package.json last), verifies the new version, and restores the backup if
-   any step fails.
+   any step fails;
+7. releases its own lock by token in `finally`.
 
 Managed items are `index.js`, `client.js`, `cordis.patch.yml`, `icon.svg`,
 `README.md`, `README.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
-`CODE_OF_CONDUCT.md`, `SECURITY.md`, `LICENSE`, `package.json`, and the `lib/`,
-`locale/`, `docs/` directories. `.git/`, `tests/`, `scripts/`, and `.github/`
-in a source checkout are never removed or overwritten. After a successful
-apply the Host asks DSH HMR to recompose `include:archive-cleaner`; if HMR is
-absent the reply reports `reload: "restart-required"`.
+`CODE_OF_CONDUCT.md`, `SECURITY.md`, `LICENSE`, `package.json`,
+`Update-ArchiveCleaner.ps1`, `Update-ArchiveCleaner.cmd`, and
+`scripts/update-standalone.mjs`, and the `lib/`, `locale/`, `docs/`
+directories. `.git/`, `tests/`, `.github/`, and other files under `scripts/`
+in a source checkout are never removed or overwritten. The standalone updater
+does not request an HMR reload: restart or reload DSH after it finishes.

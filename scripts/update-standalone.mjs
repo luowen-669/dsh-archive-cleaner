@@ -3,8 +3,8 @@
  * Standalone updater for dsh-archive-cleaner.
  *
  * Runs as a plain Node script with no DSH process, no Cordis context, and no
- * plugin activation. It reuses the same release check, archive validation,
- * backup, and rollback implementation as the in-plugin updater, so it keeps
+ * plugin activation. It is the only update path: release check, archive
+ * validation, backup, and rollback all live in lib/updater.js, so it keeps
  * working after a DSH upgrade refuses to load the plugin (for example when
  * engines.dsh no longer matches the new client version).
  *
