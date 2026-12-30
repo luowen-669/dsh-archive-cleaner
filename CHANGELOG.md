@@ -8,6 +8,21 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.3.2] - 2026-12-30
+
+### Fixed
+
+- "Check again" on the plugin detail page appeared to do nothing. The section
+  called `/archive-cleaner/update/check` without a force flag, so the Host
+  served its in-memory two-minute check cache and returned the same result in
+  a few milliseconds, while the card showed no completion feedback. Manual
+  re-check now requests `?force=1`, which bypasses the cache and reaches
+  GitHub; the card also shows "Last checked: HH:MM:SS" after every check so
+  the click has visible feedback. Opening the page still uses the cache.
+- New Host test proves two plain checks perform one GitHub request while a
+  `force=1` check performs a second one. Test count is now 44.
+- Version and diagnostics report `1.3.2`.
+
 ## [1.3.1] - 2026-12-30
 
 ### Added
@@ -269,7 +284,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.2
 [1.3.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.1
 [1.3.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.0
 [1.2.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.2

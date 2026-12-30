@@ -440,7 +440,13 @@ export function apply(ctx) {
             return
           }
           try {
-            const info = await updater.check({ force: false })
+            // `force=1` is the explicit "Check again" action: it must reach
+            // GitHub instead of serving the in-memory 2-minute check cache.
+            let force = false
+            try {
+              force = new URL(request.url ?? '', 'http://localhost').searchParams.get('force') === '1'
+            } catch { /* a malformed URL keeps the cached answer */ }
+            const info = await updater.check({ force })
             if (request.method === 'HEAD') {
               response.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
               response.end()

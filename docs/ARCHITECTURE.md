@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner@1.3.1`
+This document describes the implementation shipped as `dsh-archive-cleaner@1.3.2`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 

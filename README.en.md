@@ -70,6 +70,8 @@ The Host reloads and the Client receives new code over HMR. The owning-handle ma
 
 The primary entry is the **Plugin update** card at the bottom of the **Settings → Plugins → dsh-archive-cleaner** detail page: opening the page checks GitHub automatically, and a newer release offers **Update to vX.Y.Z** directly. The refresh icon beside **Clean archived** in the sidebar footer remains as a shortcut that opens the same update dialog.
 
+**Check again** sends `force=1`, bypassing the two-minute check cache and reaching GitHub; after every check the card shows "Last checked: HH:MM:SS", so the click always has visible feedback.
+
 1. Click the refresh icon to the right of **Clean archived** in the sidebar footer. The plugin asks the GitHub Releases API for the latest published release.
 2. The dialog either reports **You are on the latest version, vX.Y.Z** or shows the new version, its release notes, and an **Update to vX.Y.Z** button.
 3. The Host downloads the source archive for that tag from `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/vX.Y.Z` (GitHub redirects to `codeload.github.com`), extracts it into a temporary directory, and verifies the package name (`dsh-archive-cleaner`), that the version equals the release tag, that `engines.dsh` and all required files are present, and that the archive has no absolute paths, `..`, or symbolic links.
@@ -272,7 +274,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 43 tests: core 13, updater 6, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3 |
+| `npm test` | 44 tests: core 13, updater 6, Host 7, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 

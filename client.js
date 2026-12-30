@@ -137,6 +137,7 @@ window.__ModuleLoader__.load({
         'detail.checking': '检查中…',
         'detail.unavailable': '更新服务不可用：插件宿主未运行或与当前 DSH 不匹配。',
         'detail.hint': '插件无法加载时，可在插件目录运行 Update-ArchiveCleaner.cmd（Windows）或 node scripts/update-standalone.mjs 完成更新。',
+        'detail.checkedAt': '最近检查：{time}',
       },
       en: {
         'footer.label': 'Clean archived',
@@ -266,6 +267,7 @@ window.__ModuleLoader__.load({
         'detail.checking': 'Checking…',
         'detail.unavailable': 'Update service unavailable: the plugin host is not running or does not match this DSH version.',
         'detail.hint': 'If the plugin cannot load, run Update-ArchiveCleaner.cmd (Windows) or node scripts/update-standalone.mjs from the plugin directory.',
+        'detail.checkedAt': 'Last checked: {time}',
       },
     }
 
@@ -594,6 +596,7 @@ const CSS = `
 .dsh-ac-detailVersion { color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .dsh-ac-detailBadge { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-interactive-bg-hover); }
 .dsh-ac-detailBadge.is-ok { color: var(--dsh-ac-detail-ok); }
+.dsh-ac-detailChecked { color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .dsh-ac-detailRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dsh-ac-detailBtn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); font-size: 13px; font-weight: 500; cursor: pointer; }
 .dsh-ac-detailBtn:hover { background: var(--dsw-alias-button-primary-hover); }
@@ -1107,7 +1110,7 @@ const CSS = `
           const pkg = subject !== null && subject !== undefined && subject.kind === 'bundle' ? subject.pkg : undefined
           const isOurs = pkg !== undefined && pkg.name === 'dsh-archive-cleaner'
           const installedVersion = typeof pkg?.version === 'string' ? pkg.version : ''
-          const [state, setState] = useState({ phase: 'idle', info: null, result: null, error: null, retryInstall: false })
+          const [state, setState] = useState({ phase: 'idle', info: null, result: null, error: null, retryInstall: false, checkedAt: null })
           const run = useRef(0)
 
           const failure = (error) => {
@@ -1117,17 +1120,23 @@ const CSS = `
             return t('error.generic', { message: error instanceof Error ? error.message : String(error) })
           }
 
-          const check = useCallback(async () => {
+          const check = useCallback(async (force = false) => {
             if (!isOurs) return
             const mine = ++run.current
-            setState({ phase: 'checking', info: null, result: null, error: null, retryInstall: false })
+            setState({ phase: 'checking', info: null, result: null, error: null, retryInstall: false, checkedAt: null })
             try {
-              const info = await api('/archive-cleaner/update/check', { method: 'GET', timeoutMs: 30000 })
+              const info = await api(force ? '/archive-cleaner/update/check?force=1' : '/archive-cleaner/update/check', { method: 'GET', timeoutMs: 30000 })
               if (mine !== run.current) return
-              setState({ phase: info?.updateAvailable === true ? 'available' : 'current', info, result: null, error: null, retryInstall: false })
+              setState({
+                phase: info?.updateAvailable === true ? 'available' : 'current', info, result: null, error: null,
+                retryInstall: false, checkedAt: new Date().toLocaleTimeString([], { hour12: false }),
+              })
             } catch (error) {
               if (mine !== run.current) return
-              setState({ phase: 'error', info: null, result: null, error: failure(error), retryInstall: false })
+              setState({
+                phase: 'error', info: null, result: null, error: failure(error),
+                retryInstall: false, checkedAt: new Date().toLocaleTimeString([], { hour12: false }),
+              })
             }
           }, [isOurs, t])
 
@@ -1160,7 +1169,7 @@ const CSS = `
           }, [state, t])
 
           useEffect(() => {
-            if (isOurs) void check()
+            if (isOurs) void check(false)
           }, [isOurs, installedVersion])
 
           useEffect(() => () => { run.current += 1 }, [])
@@ -1187,12 +1196,13 @@ const CSS = `
               type: 'button',
               className: 'dsh-ac-detailLink',
               disabled: busy,
-              onClick: () => void check(),
+              onClick: () => void check(true),
             }, t(state.phase === 'checking' ? 'detail.checking' : 'detail.recheck'))),
           h('div', { className: 'dsh-ac-detailVersions' },
             h('span', { className: 'dsh-ac-detailVersion' }, t('detail.current', { version: current === '' ? '—' : current })),
             state.phase === 'available' ? h('span', { className: 'dsh-ac-detailBadge' }, t('detail.available', { latest })) : null,
-            state.phase === 'current' ? h('span', { className: 'dsh-ac-detailBadge is-ok' }, t('detail.upToDate')) : null),
+            state.phase === 'current' ? h('span', { className: 'dsh-ac-detailBadge is-ok' }, t('detail.upToDate')) : null,
+            state.checkedAt ? h('span', { className: 'dsh-ac-detailChecked' }, t('detail.checkedAt', { time: state.checkedAt })) : null),
           state.phase === 'available' ? h('div', { className: 'dsh-ac-detailRow' },
             h('button', {
               type: 'button',
@@ -1213,7 +1223,7 @@ const CSS = `
             h('button', {
               type: 'button',
               className: 'dsh-ac-detailLink',
-              onClick: () => void (state.retryInstall ? install() : check()),
+              onClick: () => void (state.retryInstall ? install() : check(true)),
             }, t('update.retry'))) : null,
           h('p', { className: 'dsh-ac-detailHint' }, t('detail.hint')))
         }
