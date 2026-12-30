@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.2.1] - 2026-12-30
+
+### Fixed
+
+- After `workspaceRegistry.deleteSession()` removed a cold archived session,
+  the renderer kept its summary and the sidebar showed the deleted session as
+  an ungrouped row. The Host emits `api-session/removed` only when a live
+  `session/disposed` occurs, which a cold archived session never reaches; the
+  plugin now emits `api-session/removed` for every member reported gone by
+  `deleteSession()`, so the Client removes the row immediately. Emission
+  failures are reported as the non-fatal `renderer-notice-failed` warning.
+- Version and diagnostics report `1.2.1`; `engines.dsh` remains `^0.4.0-rc.2`.
+
 ## [1.2.0] - 2026-12-30
 
 DSH 0.4 compatibility release.
@@ -182,7 +195,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.1
 [1.2.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.0
 [1.1.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.1.0
 [1.0.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.1

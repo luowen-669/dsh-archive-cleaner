@@ -50,6 +50,9 @@ test('DSH 0.4: delete delegates to workspaceRegistry.deleteSession and reclaims 
   assert.equal(fs.existsSync(host.cacheFile(child)), false)
   assert.equal(fs.existsSync(cache), false)
   assert.equal(host.events.some(([name]) => name === 'workspace/session-deleted'), true)
+  const removedNotices = host.events.filter(([name]) => name === 'api-session/removed').map(([, id]) => id).sort()
+  assert.deepEqual(removedNotices, [root, child].sort())
+  assert.equal(removedNotices.includes(survivor), false)
 })
 
 test('DSH 0.4: a live archived session is offered as deletable and the Host stops it', async (t) => {
