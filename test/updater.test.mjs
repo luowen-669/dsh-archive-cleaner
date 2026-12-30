@@ -5,6 +5,7 @@ import fsp from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import zlib from 'node:zlib'
+import { createHash } from 'node:crypto'
 
 import { compareSemver, createUpdater, extractTarGz, formatVersion, parseVersion, UpdateError } from '../lib/updater.js'
 
@@ -207,4 +208,32 @@ test('update is refused when the GitHub release is not newer', async (t) => {
   const result = await updater.update()
   assert.equal(result.updated, false)
   assert.equal(result.reason, 'up-to-date')
+})
+
+test('a live cross-process update lock refuses a second updater and a stale lock is taken over', async (t) => {
+  const root = await tempDir(t, 'ac-lock-')
+  await seedInstall(root, '1.1.0')
+  const gzip = zlib.gzipSync(makeTar(packageFiles('1.2.0')))
+  const lockPath = path.join(os.tmpdir(), `dsh-archive-cleaner-update-${createHash('sha256').update(path.resolve(root).toLowerCase()).digest('hex').slice(0, 24)}.lock`)
+  t.after(() => fsp.rm(lockPath, { force: true }).catch(() => {}))
+  const updater = createUpdater(null, {
+    rootDir: root,
+    backupRoot: path.join(root, 'backups'),
+    fetchImpl: async (url) => {
+      if (String(url).endsWith('/releases/latest')) {
+        return jsonResponse({ tag_name: 'v1.2.0', html_url: 'https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.0', body: '' })
+      }
+      return tarResponse(gzip)
+    },
+  })
+
+  await fsp.writeFile(lockPath, JSON.stringify({ pid: process.pid, token: 'another-run', rootDir: root, startedAt: new Date().toISOString() }))
+  await assert.rejects(updater.update(), (error) => error instanceof UpdateError && error.code === 'update-in-progress')
+  assert.equal(JSON.parse(await fsp.readFile(path.join(root, 'package.json'), 'utf8')).version, '1.1.0')
+
+  await fsp.writeFile(lockPath, JSON.stringify({ pid: 999999, token: 'dead-run', rootDir: root, startedAt: new Date().toISOString() }))
+  const result = await updater.update()
+  assert.equal(result.updated, true)
+  assert.equal(JSON.parse(await fsp.readFile(path.join(root, 'package.json'), 'utf8')).version, '1.2.0')
+  assert.equal(fs.existsSync(lockPath), false)
 })
