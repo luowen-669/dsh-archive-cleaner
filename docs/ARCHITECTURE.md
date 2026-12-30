@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner@1.5.0`
+This document describes the implementation shipped as `dsh-archive-cleaner@1.5.1`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -417,7 +417,12 @@ for updates; those exist only in the standalone updater.
 
 `check()` asks the GitHub Releases API for the fixed repository
 `luowen-669/dsh-archive-cleaner` and caches the answer in memory for two
-minutes; the CLI's `--check` reads it without writing. `update()` then:
+minutes; the CLI's `--check` reads it without writing. Because anonymous API
+calls are limited to 60 per hour, a 403/429 response first retries with a
+token from `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`; without a token the
+lookup falls back to the web `/releases/latest` redirect (and then the
+releases Atom feed). A failed API tarball download falls back to the codeload
+archive URL. `update()` then:
 
 1. takes a cross-process lock file in the OS temp directory keyed by the
    resolved installation path, refusing a second updater with

@@ -197,6 +197,63 @@ test('archive extraction refuses path traversal and symbolic links', async (t) =
   assert.equal(fs.existsSync(path.join(path.dirname(dest), 'evil.txt')), false)
 })
 
+test('check falls back to the release redirect when the API answers 403', async (t) => {
+  const root = await tempDir(t, 'ac-ratelimit-check-')
+  await seedInstall(root, '1.0.0')
+  const seen = []
+  const updater = createUpdater(null, {
+    rootDir: root,
+    backupRoot: path.join(root, 'backups'),
+    apiBase: 'http://127.0.0.1:1/repos/luowen-669/dsh-archive-cleaner',
+    fetchImpl: async (url) => {
+      seen.push(String(url))
+      if (String(url).startsWith('http://127.0.0.1:1/')) {
+        return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403, headers: { 'content-type': 'application/json' } })
+      }
+      if (String(url) === 'https://github.com/luowen-669/dsh-archive-cleaner/releases/latest') {
+        return new Response(null, { status: 302, headers: { location: 'https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v9.9.9' } })
+      }
+      throw new Error(`unexpected request ${url}`)
+    },
+  })
+  const info = await updater.check({ force: true })
+  assert.equal(info.ok, true)
+  assert.equal(info.latestVersion, '9.9.9')
+  assert.equal(info.updateAvailable, true)
+  assert.equal(info.notes, '')
+  assert.equal(seen.some(url => url === 'https://github.com/luowen-669/dsh-archive-cleaner/releases/latest'), true)
+})
+
+test('update downloads the tag archive from codeload when the API tarball answers 403', async (t) => {
+  const root = await tempDir(t, 'ac-ratelimit-download-')
+  await seedInstall(root, '1.0.0')
+  const version = '1.2.0'
+  const gzip = zlib.gzipSync(makeTar(packageFiles(version)))
+  const seen = []
+  const updater = createUpdater(null, {
+    rootDir: root,
+    backupRoot: path.join(root, 'backups'),
+    fetchImpl: async (url) => {
+      seen.push(String(url))
+      if (String(url).endsWith('/releases/latest')) {
+        return jsonResponse({ tag_name: `v${version}`, html_url: `https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v${version}`, body: '' })
+      }
+      if (String(url).includes('/tarball/')) {
+        return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403, headers: { 'content-type': 'application/json' } })
+      }
+      if (String(url) === `https://codeload.github.com/luowen-669/dsh-archive-cleaner/tar.gz/refs/tags/v${version}`) {
+        return tarResponse(gzip)
+      }
+      throw new Error(`unexpected request ${url}`)
+    },
+  })
+  const result = await updater.update()
+  assert.equal(result.updated, true)
+  assert.equal(result.toVersion, version)
+  assert.equal(JSON.parse(await fsp.readFile(path.join(root, 'package.json'), 'utf8')).version, version)
+  assert.equal(seen.includes(`https://codeload.github.com/luowen-669/dsh-archive-cleaner/tar.gz/refs/tags/v${version}`), true)
+})
+
 test('update is refused when the GitHub release is not newer', async (t) => {
   const root = await tempDir(t, 'ac-latest-')
   await seedInstall(root, '1.1.0')

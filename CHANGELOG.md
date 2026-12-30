@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.5.1] - 2026-12-30
+
+### Fixed
+
+- The update card failed with `GitHub returned HTTP 403 while reading the
+  latest release` after the anonymous GitHub API quota (60 requests per hour
+  per IP) was exhausted. `lib/updater.js` now retries an API 403/429 with a
+  token from `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token` when available,
+  and without a token falls back to the web `/releases/latest` redirect and
+  the releases Atom feed. A failed or rate-limited API tarball download falls
+  back to the codeload tag archive URL. Release notes are empty only on the
+  web-redirect path.
+- Two updater tests cover the 403 check fallback and the codeload download
+  fallback; test count is now 48 (updater 9).
+- Version and diagnostics report `1.5.1`.
+
 ## [1.5.0] - 2026-12-30
 
 ### Added
@@ -423,7 +439,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.1
 [1.5.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.0
 [1.4.4]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.4
 [1.4.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.3

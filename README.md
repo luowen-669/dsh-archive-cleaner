@@ -78,6 +78,8 @@ Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent �
 
 常驻伴随包 `dsh-archive-cleaner-updater` 启用时（与主插件分开启用），**设置 → 插件 → dsh-archive-cleaner** 详情页底部会显示「插件更新」卡片，即使主插件已经关闭也能使用：点击 **检查更新 / 重新检查** 后，伴随包的 Host 通过 `POST /archive-cleaner/standalone-update` 启动子进程运行主插件目录下的 `scripts/update-standalone.mjs --json --check`；发现新版本时会自动弹出确认框，显示当前版本、目标版本与发布说明，点 **立即更新** 后才运行更新，点 **暂不更新** 则关闭弹窗并在卡片保留「可更新到 vX」和运行按钮。主插件与伴随包都不做下载、校验或替换。伴随包未安装或被关闭、或主插件完全无法加载时，卡片不显示，直接使用独立窗口入口：
 
+检查优先用 GitHub API；匿名额度耗尽（HTTP 403/429）时自动改用 `GITHUB_TOKEN` / `GH_TOKEN` 或 `gh auth token` 的重试，没有令牌则回退到 `/releases/latest` 页面重定向（再退到 releases Atom 订阅）；API 归档下载被限流或失败时回退到 codeload 归档地址。
+
 **Windows（双击）**：运行安装目录（或源码目录）里的 `Update-ArchiveCleaner.cmd`，打开独立更新器窗口（检查、确认、更新、结果都在窗口里）。
 
 **Windows（命令行 / 可传参数）**：
@@ -277,7 +279,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | 用 Node 解析 Host、核心与 Client 三个入口 |
 | `npm run check:manifest` | 发布清单审计：包元数据、导出路径、社区文件、本地 Markdown 链接、LF、隐私路径残留 |
-| `npm test` | 46 个测试：核心 13、更新器 7、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9、独立更新器 3、伴随更新包 2 |
+| `npm test` | 48 个测试：核心 13、更新器 9、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9、独立更新器 3、伴随更新包 2 |
 | `npm run check` | 以上全部 |
 | `npm pack --dry-run` | 检查最终发布包内容，不写入 registry |
 

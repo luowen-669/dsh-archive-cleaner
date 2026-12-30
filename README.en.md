@@ -80,6 +80,8 @@ The standalone updater is the only update path. It does not need DSH to be runni
 
 When the always-on companion bundle `dsh-archive-cleaner-updater` is enabled (separately from the main plugin), **Settings → Plugins → dsh-archive-cleaner** shows the **Plugin update** card even while the main plugin is disabled: clicking **Check for updates / Check again** makes the companion's Host start a child process running `scripts/update-standalone.mjs --json --check` in the main plugin directory through `POST /archive-cleaner/standalone-update`. When a newer release is found, a confirmation dialog opens with the installed version, target version, and release notes; **Update now** runs the update, while **Not now** closes the dialog and leaves the "available" badge and run button on the card. Neither the main plugin nor the companion downloads, validates, or replaces anything itself. When the companion is not installed or is disabled, or the main plugin cannot load at all, the card is absent; use the standalone window entry directly:
 
+The check uses the GitHub API first; when the anonymous quota is exhausted (HTTP 403/429) it retries with `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`, and without a token falls back to the `/releases/latest` redirect and then the releases Atom feed. A rate-limited or failed API archive download falls back to the codeload tag archive URL.
+
 **Windows (double-click):** run `Update-ArchiveCleaner.cmd` in the installation or source directory; it opens the standalone updater window (check, confirmation, update, and result all happen there).
 
 **Windows (command line, with optional arguments):**
@@ -261,7 +263,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 46 tests: core 13, updater 7, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3, updater companion 2 |
+| `npm test` | 48 tests: core 13, updater 9, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3, updater companion 2 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 
