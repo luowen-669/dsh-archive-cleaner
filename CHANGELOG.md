@@ -8,6 +8,35 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.3.0] - 2026-12-30
+
+### Added
+
+- Standalone updater that works without DSH running, without the plugin being
+  enabled, and after a major client upgrade has made the bundle unloadable.
+  - `scripts/update-standalone.mjs`: dependency-free Node CLI that reuses
+    `lib/updater.js` for release lookup, package identity and file validation,
+    tar.gz extraction, managed-file backup, replace, and rollback. Options:
+    `--dir`, `--check`, `--json`, `--version`, `--backup-dir`, `--api-base`,
+    `--help`. Default target is the directory above the script; default backup
+    root is `$DSH_HOME/dsh-archive-cleaner/backups`.
+  - `Update-ArchiveCleaner.ps1`: Windows PowerShell 5.1 launcher that finds a
+    runtime (`DSH_NODE_EXECUTABLE`, then `node` on PATH, then the default
+    DeepSeek Harness executable with `ELECTRON_RUN_AS_NODE=1`) and forwards
+    `-Dir`, `-Version`, `-Check`, `-Json`, `-BackupDir`, `-ApiBase`.
+  - `Update-ArchiveCleaner.cmd`: double-click wrapper for the PowerShell
+    launcher.
+- The standalone updater files are now managed files: the in-plugin updater
+  replaces them as well, so either update path keeps the other present.
+- Three standalone-updater tests: check without download, full
+  check/download/verify/backup/apply plus up-to-date no-op, and corrupt-archive
+  rejection that leaves the installation untouched. Test count is now 43.
+
+### Changed
+
+- Version and diagnostics report `1.3.0`; package description and both READMEs
+  document the standalone update path.
+
 ## [1.2.2] - 2026-12-30
 
 ### Fixed
@@ -219,7 +248,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.0
 [1.2.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.2
 [1.2.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.1
 [1.2.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.0

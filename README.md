@@ -20,6 +20,7 @@ DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记�
 - **单条清理**：只给已归档会话的右键 / “…”菜单增加红色 **永久删除…**，复用同一个确认与结果流程；未归档行不显示。
 - **给智能体使用**：`archived_sessions` 支持 `list`、指定 `sessionIds` 或 `all` 批量删除，返回面向模型的文本和机器可读的逐项摘要。
 - **一键更新**：侧栏底部“清理已归档”右侧的刷新图标会查询 GitHub 最新 Release；发现新版本时点一次「一键更新到 vX.Y.Z」，即从 GitHub 下载源码、校验包身份后替换已安装文件，并自动请求重载插件。
+- **不启动插件也能更新**：安装目录自带独立更新器（`Update-ArchiveCleaner.cmd` / `Update-ArchiveCleaner.ps1` / `scripts/update-standalone.mjs`），不经过 DSH、不需要插件被启用，客户端大版本升级导致插件无法加载时仍可更新。
 - **一次删干净**：会话目录、投影缓存、持久化/查询热缓存、工作区登记、归档/置顶集合、仅被这些会话引用的托管附件，以及相应的派生图片缓存。
 - **该保留的坚决保留**：未归档会话、与其他存活会话共享的附件、DSH 活跃存储之外的备份都不会被这次操作触碰。
 - **结果不说谎**：全部成功、仅清掉幽灵登记、部分失败、部分跳过、全部跳过、成功但有残留警告分别呈现；超时/断网标成“结果未知”，引导先重新读取列表，而不是把未收到响应当成确定失败。
@@ -60,14 +61,14 @@ plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner
 plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
 ```
 
-Host 重载后 Client 会通过 HMR 收到新代码。重载会重置句柄跟踪表，因此调试驻留 Agent 行为前也应重启一次 DSH。
+Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent 注册表共享，重载后仍能释放在重载前就已驻留的 Agent。
 
 ### 一键更新（从 GitHub 获取源码）
 
 1. 点击侧栏底部 **清理已归档** 右侧的刷新图标，插件会请求 GitHub Releases API 检查最新正式版。
 2. 已是新版时对话框显示「已是最新版本 vX.Y.Z」；有新版本时显示版本号与发布说明，并给出 **一键更新到 vX.Y.Z** 按钮。
 3. 点击后 Host 从 `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/vX.Y.Z` 下载该标签的源码压缩包（GitHub 会重定向到 `codeload.github.com`），在临时目录解压并校验：包名必须是 `dsh-archive-cleaner`、版本必须等于 Release 标签、`engines.dsh` 与必需文件必须齐全、归档不得含绝对路径、`..` 或符号链接。
-4. 校验通过后先把当前受管文件备份到 `%USERPROFILE%\.dsh\dsh-archive-cleaner\backups\<旧版本>-to-<新版本>-<时间戳>\`，再替换 `index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、README/CHANGELOG/LICENSE 等根文件与 `lib/`、`locale/`、`docs/` 目录。源码仓库里的 `.git/`、`tests/`、`scripts/`、`.github/` 不会被触碰；替换失败会自动从备份还原。
+4. 校验通过后先把当前受管文件备份到 `%USERPROFILE%\.dsh\dsh-archive-cleaner\backups\<旧版本>-to-<新版本>-<时间戳>\`，再替换 `index.js`、`client.js`、`cordis.patch.yml`、`icon.svg`、README/CHANGELOG/LICENSE 等根文件，`lib/`、`locale/`、`docs/` 目录，以及独立更新器文件（`scripts/update-standalone.mjs`、`Update-ArchiveCleaner.ps1`、`Update-ArchiveCleaner.cmd`）。源码仓库里的 `.git/`、`tests/`、`.github/` 以及 `scripts/` 下其它文件不会被触碰；替换失败会自动从备份还原。
 5. 写入完成后请求 DSH HMR 重新组合 `include:archive-cleaner`；对话框提示「已请求重新加载」，若界面未变化重启 DSH 即可。
 
 更新只访问固定仓库 `luowen-669/dsh-archive-cleaner` 的 GitHub API 与归档下载地址，不接受用户提供的 URL 或任意文件路径。未登录 GitHub 时受其匿名 API 速率限制（每小时 60 次）；查询结果在内存中缓存 2 分钟。备份不会自动删除，需要磁盘空间时请手动清理。
@@ -81,6 +82,34 @@ curl --cookie "<your-dsh-session-cookie>" -X POST \
   -H "content-type: application/json" -H "x-dsh-archive-cleaner: 1" \
   -d "{}" http://127.0.0.1:<port>/archive-cleaner/update
 ```
+
+### 插件无法启动时：独立更新（不需要启用插件）
+
+客户端大版本升级后，`engines.dsh` 可能使 DSH 拒绝加载插件，此时界面里的更新按钮不可用。安装目录自带的独立更新器不经过 DSH、不加载任何插件代码，直接完成同样的“检查 → 下载 → 校验 → 备份 → 替换”：
+
+**Windows（双击）**：运行安装目录（或源码目录）里的 `Update-ArchiveCleaner.cmd`。
+
+**Windows（命令行 / 可传参数）**：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1 -Check
+powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1
+powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1 -Dir D:\path\to\dsh-archive-cleaner
+```
+
+PowerShell 启动器依次寻找 `DSH_NODE_EXECUTABLE`、`PATH` 里的 `node`、默认位置的 `DeepSeek Harness.exe`（以 `ELECTRON_RUN_AS_NODE=1` 运行）。
+
+**任意系统（有 Node.js）**：
+
+```sh
+node scripts/update-standalone.mjs --check
+node scripts/update-standalone.mjs
+node scripts/update-standalone.mjs --dir /path/to/dsh-archive-cleaner --json
+```
+
+- 默认更新脚本所在的上层目录；`--dir` / `-Dir` 可指定其它已安装目录，`--version x.y.z` / `-Version x.y.z` 只接受等于 GitHub 最新 Release 的版本。
+- 备份、包身份校验、必需文件校验与失败回滚规则和插件内更新完全相同，备份仍在 `~/.dsh/dsh-archive-cleaner/backups/`。
+- 更新器不检查当前 DSH 版本、不启动插件；装完后重启或重载 DSH 即可加载新版本。若新版本仍声明不兼容当前 DSH，插件会继续被跳过，但文件已经更新，可随时再运行本更新器。
 
 ## 使用
 
@@ -256,7 +285,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | 用 Node 解析 Host、核心与 Client 三个入口 |
 | `npm run check:manifest` | 发布清单审计：包元数据、导出路径、社区文件、本地 Markdown 链接、LF、隐私路径残留 |
-| `npm test` | 40 个测试：核心 13、更新器 6、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9 |
+| `npm test` | 43 个测试：核心 13、更新器 6、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9、独立更新器 3 |
 | `npm run check` | 以上全部 |
 | `npm pack --dry-run` | 检查最终发布包内容，不写入 registry |
 

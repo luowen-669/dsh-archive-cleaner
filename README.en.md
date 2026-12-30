@@ -24,6 +24,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
 - **One-click update:** the refresh icon beside **Clean archived** asks GitHub for the latest release. When a newer version exists, one click on **Update to vX.Y.Z** downloads the source from GitHub, verifies the package identity, replaces the installed files, and asks DSH to reload the plugin.
+- **Update without starting the plugin:** the installation ships a standalone updater (`Update-ArchiveCleaner.cmd` / `Update-ArchiveCleaner.ps1` / `scripts/update-standalone.mjs`) that talks to GitHub directly, needs neither a running DSH nor an enabled plugin, and keeps working when a major client upgrade refuses to load the plugin.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
@@ -62,14 +63,14 @@ Every `v*` tag runs the [release workflow](.github/workflows/release.yml), which
 plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
 ```
 
-The Host reloads and the Client receives new code over HMR. Reloading resets the tracked-handle map, so restart DSH before judging resident-agent behavior.
+The Host reloads and the Client receives new code over HMR. The owning-handle map is shared per Agent registry, so a reloaded instance still releases Agents that were resident before the reload.
 
 ### One-click update (source fetched from GitHub)
 
 1. Click the refresh icon to the right of **Clean archived** in the sidebar footer. The plugin asks the GitHub Releases API for the latest published release.
 2. The dialog either reports **You are on the latest version, vX.Y.Z** or shows the new version, its release notes, and an **Update to vX.Y.Z** button.
 3. The Host downloads the source archive for that tag from `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/vX.Y.Z` (GitHub redirects to `codeload.github.com`), extracts it into a temporary directory, and verifies the package name (`dsh-archive-cleaner`), that the version equals the release tag, that `engines.dsh` and all required files are present, and that the archive has no absolute paths, `..`, or symbolic links.
-4. Before replacing anything, the current managed files are backed up to `%USERPROFILE%\.dsh\dsh-archive-cleaner\backups\<from>-to-<to>-<timestamp>\`. The update then replaces `index.js`, `client.js`, `cordis.patch.yml`, `icon.svg`, README/CHANGELOG/LICENSE, and the `lib/`, `locale/`, `docs/` directories. A source checkout's `.git/`, `tests/`, `scripts/`, and `.github/` are left untouched; a failed apply restores the backup automatically.
+4. Before replacing anything, the current managed files are backed up to `%USERPROFILE%\.dsh\dsh-archive-cleaner\backups\<from>-to-<to>-<timestamp>\`. The update then replaces `index.js`, `client.js`, `cordis.patch.yml`, `icon.svg`, README/CHANGELOG/LICENSE, the `lib/`, `locale/`, `docs/` directories, and the standalone updater files (`scripts/update-standalone.mjs`, `Update-ArchiveCleaner.ps1`, `Update-ArchiveCleaner.cmd`). A source checkout's `.git/`, `tests/`, `.github/`, and other files under `scripts/` are left untouched; a failed apply restores the backup automatically.
 5. After writing the files the plugin asks DSH HMR to recompose `include:archive-cleaner`; the dialog reports that a reload was requested. Restart DSH if the interface does not change by itself.
 
 The updater talks only to the fixed `luowen-669/dsh-archive-cleaner` GitHub API and archive URLs; it accepts no user-supplied URL or file path. Anonymous GitHub API calls are limited to 60 per hour, and check results are cached in memory for two minutes. Backups are not deleted automatically; remove them by hand when disk space matters.
@@ -83,6 +84,34 @@ curl --cookie "<your-dsh-session-cookie>" -X POST \
   -H "content-type: application/json" -H "x-dsh-archive-cleaner: 1" \
   -d "{}" http://127.0.0.1:<port>/archive-cleaner/update
 ```
+
+### When the plugin cannot start: standalone update (no plugin activation)
+
+After a major client upgrade, `engines.dsh` can make DSH refuse to load the plugin, which also hides the in-app update button. The standalone updater shipped in the installation directory bypasses DSH and loads no plugin code; it runs the same check, download, verification, backup, and replace sequence:
+
+**Windows (double-click):** run `Update-ArchiveCleaner.cmd` in the installation or source directory.
+
+**Windows (command line, with optional arguments):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1 -Check
+powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1
+powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1 -Dir D:\path\to\dsh-archive-cleaner
+```
+
+The PowerShell launcher looks for `DSH_NODE_EXECUTABLE`, then `node` on `PATH`, then the default `DeepSeek Harness.exe` (run with `ELECTRON_RUN_AS_NODE=1`).
+
+**Any OS with Node.js:**
+
+```sh
+node scripts/update-standalone.mjs --check
+node scripts/update-standalone.mjs
+node scripts/update-standalone.mjs --dir /path/to/dsh-archive-cleaner --json
+```
+
+- The default target is the directory above the script; `--dir` / `-Dir` points at another installation. `--version x.y.z` / `-Version x.y.z` only accepts the latest GitHub release version.
+- Backup location, package identity and required-file validation, and rollback on failure are identical to the in-plugin updater; backups stay under `~/.dsh/dsh-archive-cleaner/backups/`.
+- The updater does not check the running DSH version and does not start the plugin. Restart or reload DSH afterwards to load the installed version. If the new release still declares incompatibility with the current DSH, the plugin stays skipped while the files are updated, and the updater can be run again at any time.
 
 ## Usage
 
@@ -240,7 +269,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 40 tests: core 13, updater 6, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9 |
+| `npm test` | 43 tests: core 13, updater 6, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 
