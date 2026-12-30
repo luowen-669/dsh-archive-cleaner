@@ -9,7 +9,8 @@ issues even when they are not remote-code-execution vulnerabilities.
 
 | Version | Supported | Runtime baseline |
 |---|---|---|
-| 1.6.2 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.6.3 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.6.2 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: legacy standalone updater and companion removed in 1.6.3) |
 | 1.6.1 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: repository and source-updater renamed in 1.6.2) |
 | 1.6.0 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: initial npm bootstrap; release publishing moved to OIDC) |
 | 1.5.2 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: original npm package name; original source archive still uses `dsh-archive-cleaner`) |

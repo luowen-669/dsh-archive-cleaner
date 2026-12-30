@@ -19,7 +19,7 @@ DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记�
 - **侧栏批量清理**：底部新增带垃圾桶图标的 **清理已归档**，数字实时等于归档数量。弹窗列出标题、短 ID、更新时间、日志大小、运行/不可读状态；支持全选、取消全选、逐行勾选、键盘焦点陷阱、`Esc` 回退与焦点归还。
 - **单条清理**：只给已归档会话的右键 / “…”菜单增加红色 **永久删除…**，复用同一个确认与结果流程；未归档行不显示。
 - **给智能体使用**：`archived_sessions` 支持 `list`、指定 `sessionIds` 或 `all` 批量删除，返回面向模型的文本和机器可读的逐项摘要。
-- **插件更新**：由常驻伴随包 `dsh-archive-cleaner-updater`（源码在 `updater/`，不声明 DSH 版本要求）提供。主插件关闭时它仍保持启用，并在 **设置 → 插件 → dsh-archive-cleaner** 详情页底部显示「插件更新」卡片；检查到新版本后弹窗确认，再运行更新脚本。
+- **插件更新**：通过 npm 安装后由 DSH 插件管理器内置检查和更新（与 QQ 机器人相同的机制）；不再自带独立更新器或伴随更新包。
 - **一次删干净**：会话目录、投影缓存、持久化/查询热缓存、工作区登记、归档/置顶集合、仅被这些会话引用的托管附件，以及相应的派生图片缓存。
 - **该保留的坚决保留**：未归档会话、与其他存活会话共享的附件、DSH 活跃存储之外的备份都不会被这次操作触碰。
 - **结果不说谎**：全部成功、仅清掉幽灵登记、部分失败、部分跳过、全部跳过、成功但有残留警告分别呈现；超时/断网标成“结果未知”，引导先重新读取列表，而不是把未收到响应当成确定失败。
@@ -33,7 +33,7 @@ DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记�
 dsh plugin --profile desktop add dsh-archive-cleaner-luowen
 ```
 
-请使用包含连字符的完整新包名，不要用已被他人占用的 `dsh-archive-cleaner`。npm 安装不需要常驻更新助手；在 **设置 → 插件 → dsh-archive-cleaner-luowen** 的版本信息区域由 DSH 内置检查并更新。发布新版后才能检查到新版。旧版自写「插件更新」卡片只更新其 GitHub Release 安装；不能用它把 npm 安装替换成源码文件。
+请使用包含连字符的完整新包名，不要用已被他人占用的 `dsh-archive-cleaner`。npm 安装不需要任何更新助手；在 **设置 → 插件 → dsh-archive-cleaner-luowen** 的版本信息区域由 DSH 内置检查并更新。发布新版后才能检查到新版。
 
 维护者发版：更新 `package.json` 版本号与 `CHANGELOG.md`，提交后推送匹配的 `v*` 标签。`.github/workflows/release.yml` 会测试并打包，再通过 npm trusted publishing（GitHub Actions OIDC）发布到 npm，等新版本在 registry 可读后创建 GitHub Release。仓库和 GitHub Secrets 都不保存 npm 发布 token。
 
@@ -64,16 +64,6 @@ plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
 
 每个 `v*` 标签会触发 [发布工作流](.github/workflows/release.yml)，自动跑测试并附上 `dsh-archive-cleaner-luowen-<version>.tgz` 与 `SHA256SUMS`。该归档是标准 npm pack 产物，包含 Host、Client、语言包、图标、README 与 LICENSE，不包含测试和仓库配置。若当前 DSH 版本支持从本地归档或 URL 安装插件，可直接把 Release 资产作为安装目标；本地目录安装是上面已实机验证的路径。
 
-### 常驻更新入口（dsh-archive-cleaner-updater）
-
-为了让主插件关闭时插件详情页仍有「插件更新」卡片，需要把本仓库的 `updater/` 子目录作为第二个本地 bundle 安装并保持启用（它不声明 DSH 版本要求，大版本升级后也不会被拒绝）：
-
-```text
-plugin_manager action=install_bundle target=<本仓库绝对路径>/updater
-```
-
-安装后插件列表会多出 `dsh-archive-cleaner-updater`，请保持启用；`dsh-archive-cleaner` 可以随时关闭。
-
 ### 从本地目录更新
 
 开发时 profile 链接到源码目录。修改源码后重新加载：
@@ -86,16 +76,9 @@ Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent �
 
 ### 更新插件
 
-更新入口由常驻伴随包 `dsh-archive-cleaner-updater` 提供，不依赖主插件是否启用：
+通过 npm 安装后，更新由 DSH 插件管理器内置完成，与 QQ 机器人同一机制：打开 **设置 → 插件 → dsh-archive-cleaner-luowen**，在版本信息区域检查新版本并点击更新（上游发布新版后才能检查到）。需要重启或重载 DSH 时按插件管理器提示操作。
 
-1. 保持 `dsh-archive-cleaner-updater` 启用（主插件 `dsh-archive-cleaner` 可以关闭）。
-2. 打开 **设置 → 插件 → dsh-archive-cleaner** 详情页，底部会显示「插件更新」卡片；点击 **检查更新 / 重新检查** 后，伴随包的 Host 通过 `POST /archive-cleaner/standalone-update` 启动子进程运行主插件目录下的 `scripts/update-standalone.mjs --json --check`。
-3. 发现新版本时会自动弹出确认框，显示当前版本、目标版本与发布说明；点 **立即更新** 后才执行，点 **暂不更新** 则关闭弹窗并在卡片保留「可更新到 vX」和运行按钮。
-4. 更新完成后重启或重载 DSH 生效。
-
-- 只访问固定仓库 `luowen-669/dsh-archive-cleaner-luowen` 的 GitHub Releases API 与源码归档地址，不接受用户提供的 URL 或任意文件路径。检查优先用 GitHub API；匿名额度耗尽（HTTP 403/429）时自动改用 `GITHUB_TOKEN` / `GH_TOKEN` 或 `gh auth token` 重试，没有令牌则回退到 `/releases/latest` 页面重定向（再退到 releases Atom 订阅）；API 归档下载被限流或失败时回退到 codeload 归档地址。
-- 更新前把当前受管文件备份到 `$DSH_HOME/dsh-archive-cleaner/backups/<旧>-to-<新>-<时间戳>/`（默认 `~/.dsh/...`），再替换受管文件，失败自动回滚；按安装目录使用系统临时目录里的跨进程锁，同时运行两个更新器时后到者得到 `update-in-progress` 且不写任何文件。备份不会自动删除。
-- 伴随包未安装或被关闭时卡片不可见；此时可用命令行 `node scripts/update-standalone.mjs --dir <主插件目录> --check`（不带 `--check` 执行更新），脚本随主插件发布。
+插件本身不再包含任何更新检查、下载或替换代码，也不再提供独立更新器、伴随更新包或更新 HTTP 路由。
 
 ## 使用
 
@@ -232,14 +215,13 @@ DSH 归档刚结束的会话时只隐藏它，并不会自动销毁驻留的空�
 
 ## HTTP 接口
 
-主插件三个路由注册在 DSH `webServer` 上，随主插件卸载注销；伴随包另行注册 `POST /archive-cleaner/standalone-update`，主插件关闭时仍可用。它们仍受宿主会话认证保护，不会绕过 DSH 登录态；渲染进程使用的删除与更新路由额外要求同源与自定义协议头。
+三个路由注册在 DSH `webServer` 上，随插件卸载注销。它们仍受宿主会话认证保护，不会绕过 DSH 登录态；渲染进程使用的删除路由额外要求同源与自定义协议头。
 
 | 方法与路径 | 用途与约束 |
 |---|---|
 | `GET /archive-cleaner/state` | 返回 `{ok,version,count,items,deleting}`；不返回本机路径或会话正文 |
 | `POST /archive-cleaner/delete` | `Content-Type: application/json*`、`x-dsh-archive-cleaner: 1`；体 ≤ 64 KiB；体为 `{"ids":[...]}` 或 `{"all":true}` |
 | `GET /archive-cleaner/diagnostics` | 只返回服务形状、计数、句柄跟踪安装状态；无标题、无 ID、无内容 |
-| `POST /archive-cleaner/standalone-update`（伴随包） | 要求 `Content-Type: application/json*` 与 `x-dsh-archive-cleaner: 1`；体为 `{}`（执行更新）或 `{"check":true}`（只检查）；以子进程运行主插件目录下的 `scripts/update-standalone.mjs --dir <插件目录> --json`，返回其 JSON 与 `exitCode`、`log`；同一时刻只允许一个运行（409 `update-in-progress`） |
 
 `Sec-Fetch-Site: cross-site` 被拒绝，`Origin: null` 被拒绝，带 `Origin` 时必须与 `Host` 同源。拒绝状态包括 `400 missing-protocol-header`、`400 invalid-json`、`400 invalid-request`、`403 forbidden`、`405`（带 `Allow`）、`413 body-too-large`、`415 unsupported-media-type`。所有异常都转为 JSON；宿主关闭时路由清理函数同步注销。
 
@@ -270,7 +252,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | 用 Node 解析 Host、核心与 Client 三个入口 |
 | `npm run check:manifest` | 发布清单审计：包元数据、导出路径、社区文件、本地 Markdown 链接、LF、隐私路径残留 |
-| `npm test` | 48 个测试：核心 13、更新器 9、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9、独立更新器 3、伴随更新包 2 |
+| `npm test` | 36 个测试：核心 13、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9、registry 布局 2 |
 | `npm run check` | 以上全部 |
 | `npm pack --dry-run` | 检查最终发布包内容，不写入 registry |
 

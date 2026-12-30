@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-30
+
+### Removed
+
+- Removed the legacy standalone updater and its companion bundle now that
+  installing from npm gives DSH's built-in registry update path (the same
+  mechanism as the QQ bot). Deleted: the `updater/` companion bundle,
+  `scripts/update-standalone.mjs`, `lib/updater.js`, the `updater` and
+  `scripts/update-standalone.mjs` package entries, the `update:standalone`
+  script, `test/updater.test.mjs`, `test/standalone-updater.test.mjs`,
+  `test/updater-bundle.test.mjs`, their `npm test`/syntax entries, and the
+  `updater/*` requirements in `verify-release.mjs`.
+- The plugin keeps only the three cleanup routes (`state`, `delete`,
+  `diagnostics`) and the three client slots (footer action, delete dialog,
+  archived-row menu item). READMEs, locale descriptions, and architecture
+  notes now describe only DSH's built-in npm update path; the standalone
+  update HTTP route and card are gone.
+- `test/registry-layout.test.mjs` now asserts the legacy updater files, card,
+  route, and package entries stay absent. Test count is 36 (core 13, Host 6,
+  Client 6, DSH 0.4 official deletion 9, registry layout 2).
+
+### Changed
+
+- Version and diagnostics report `1.6.3`.
+
 ## [1.6.2] - 2026-12-30
 
 ### Changed
@@ -487,7 +512,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.2...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.3...HEAD
+[1.6.3]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.3
 [1.6.2]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.2
 [1.6.1]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.1
 [1.6.0]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.0

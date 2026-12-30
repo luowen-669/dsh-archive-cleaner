@@ -23,7 +23,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Batch cleanup:** the sidebar footer shows **Clean archived** with a live archived count. The dialog lists title, short ID, update time, log size, and availability. It supports select-all, clear-selection, per-row toggles, a keyboard focus trap, `Esc` to go back or close, and focus restoration.
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
-- **Plugin update:** provided by the always-on companion bundle `dsh-archive-cleaner-updater` (source in `updater/`, no DSH version requirement). It stays enabled while the main plugin is disabled and shows the **Plugin update** card on **Settings → Plugins → dsh-archive-cleaner**; when a newer release is found a confirmation dialog opens before the update script runs.
+- **Plugin update:** after installing from npm, DSH's own plugin manager checks and updates it (the same mechanism as the QQ bot); no standalone updater or companion bundle ships anymore.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
@@ -37,7 +37,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 dsh plugin --profile desktop add dsh-archive-cleaner-luowen
 ```
 
-Use the full hyphenated package name; `dsh-archive-cleaner` belongs to another publisher. npm installs do not need a companion updater: DSH checks the registry and updates from **Settings → Plugins → dsh-archive-cleaner-luowen**. A newer version must first be published. The legacy **Plugin update** card updates only its GitHub Release installation and must not replace a registry installation with source files.
+Use the full hyphenated package name; `dsh-archive-cleaner` belongs to another publisher. npm installs need no updater helper: DSH checks the registry and updates from **Settings → Plugins → dsh-archive-cleaner-luowen**. A newer version must first be published.
 
 Maintainer releases: bump the version in `package.json` and update `CHANGELOG.md`, commit, then push the matching `v*` tag. `.github/workflows/release.yml` runs the checks, packs the tarball, publishes through npm trusted publishing (GitHub Actions OIDC), and creates the GitHub Release after npm exposes the new version. No npm publishing token is stored in the repository or GitHub Secrets.
 
@@ -76,28 +76,11 @@ plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
 
 The Host reloads and the Client receives new code over HMR. The owning-handle map is shared per Agent registry, so a reloaded instance still releases Agents that were resident before the reload.
 
-### Always-on update entry (dsh-archive-cleaner-updater)
-
-So the main plugin's detail page keeps its **Plugin update** card while the main plugin is disabled, install the `updater/` subdirectory of this repository as a second local bundle and keep it enabled (it declares no DSH version requirement, so a major DSH upgrade does not refuse it):
-
-```text
-plugin_manager action=install_bundle target=<absolute repo path>/updater
-```
-
-The Plugins list then shows `dsh-archive-cleaner-updater`; keep it enabled. `dsh-archive-cleaner` itself can be turned off at any time.
-
 ### Updating the plugin
 
-The update entry is provided by the always-on companion bundle `dsh-archive-cleaner-updater`, independently of whether the main plugin is enabled:
+After installing from npm, updates are handled by DSH's built-in plugin manager, the same mechanism as the QQ bot: open **Settings → Plugins → dsh-archive-cleaner-luowen**, check for a newer version in the version area, and update (a newer version must first be published). Follow the plugin manager's restart or reload prompt when needed.
 
-1. Keep `dsh-archive-cleaner-updater` enabled (the main `dsh-archive-cleaner` plugin may be off).
-2. Open **Settings → Plugins → dsh-archive-cleaner**. Its detail page shows the **Plugin update** card at the bottom; clicking **Check for updates / Check again** makes the companion's Host start a child process running `scripts/update-standalone.mjs --json --check` in the main plugin directory through `POST /archive-cleaner/standalone-update`.
-3. When a newer release is found a confirmation dialog opens with the installed version, target version, and release notes; **Update now** runs the update, while **Not now** closes the dialog and leaves the "available" badge and run button on the card.
-4. Restart or reload DSH after the update finishes.
-
-- It talks only to the fixed `luowen-669/dsh-archive-cleaner-luowen` GitHub Releases API and source archive URLs and accepts no user-supplied URL or file path. The check uses the GitHub API first; on HTTP 403/429 it retries with `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`, then falls back to the `/releases/latest` redirect and the releases Atom feed. A rate-limited or failed API archive download falls back to the codeload tag archive URL.
-- Before replacing anything it backs up managed files to `$DSH_HOME/dsh-archive-cleaner/backups/<from>-to-<to>-<timestamp>/` (default `~/.dsh/...`), replaces them, and rolls back automatically on failure. A cross-process lock in the OS temp directory is keyed by the installation path: a second concurrent updater gets `update-in-progress` and writes nothing. Backups are not deleted automatically.
-- When the companion is not installed or is disabled the card is hidden; you can still run `node scripts/update-standalone.mjs --dir <main plugin dir> --check` (omit `--check` to update) from the main plugin directory.
+The plugin no longer contains any update check, download, or replace code, and no longer provides a standalone updater, companion bundle, or update HTTP route.
 
 ## Usage
 
@@ -224,14 +207,13 @@ Unknown inspection failures are shown as “Cannot inspect” with the real reas
 
 ## HTTP routes
 
-The main plugin registers three routes on DSH `webServer`, removed when the main plugin unloads; the companion registers `POST /archive-cleaner/standalone-update` separately and keeps it available while the main plugin is disabled. All remain behind the host's session authentication; the deletion and update routes additionally require same-origin browser metadata and a custom protocol header.
+Three routes are registered on DSH `webServer`, removed when the plugin unloads, and remain behind the host's session authentication; the deletion route additionally requires same-origin browser metadata and a custom protocol header.
 
 | Method and path | Purpose / constraints |
 |---|---|
 | `GET /archive-cleaner/state` | Returns `{ok,version,count,items,deleting}`; no local paths or session bodies |
 | `POST /archive-cleaner/delete` | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body ≤ 64 KiB; `{"ids":[...]}` or `{"all":true}` |
 | `GET /archive-cleaner/diagnostics` | Service shape, counts, and handle-tracker status only; no titles, IDs, or content |
-| `POST /archive-cleaner/standalone-update` (companion) | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body `{}` (run update) or `{"check":true}` (check only); runs the main plugin directory's `scripts/update-standalone.mjs --dir <plugin dir> --json` in a child process and returns its JSON with `exitCode` and `log`; one run at a time (409 `update-in-progress`) |
 
 `Sec-Fetch-Site: cross-site` is refused; `Origin: null` is refused; a present `Origin` must match `Host`. Rejections include `400 missing-protocol-header`, `400 invalid-json`, `400 invalid-request`, `403 forbidden`, `405` with `Allow`, `413 body-too-large`, and `415 unsupported-media-type`. Exceptions become JSON errors. Desktop users never need to call these routes manually; they exist for the Client, maintainers, and upgrade diagnostics.
 
@@ -254,7 +236,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 48 tests: core 13, updater 9, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3, updater companion 2 |
+| `npm test` | 36 tests: core 13, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, registry layout 2 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 

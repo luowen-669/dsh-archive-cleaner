@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner-luowen@1.6.2`
+This document describes the implementation shipped as `dsh-archive-cleaner-luowen@1.6.3`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -385,74 +385,26 @@ contracts are still present.
 - `test/client.test.mjs` loads the actual Client bundle in a Node `vm` with a
   fake loader, verifies registration/dictionaries, and tests the pure outcome
   classifier across nine result families.
-- `test/updater.test.mjs` builds real ustar/gzip archives in memory and covers
-  semver ordering, cached GitHub release checks, the full update apply with
-  backup and preserved `.git`/tests, version-mismatch refusal, traversal and
-  symlink refusal, and the already-current no-op.
+- `test/registry-layout.test.mjs` verifies the npm package name, Client module
+  id, bundle patch name, repository metadata, and the absence of legacy
+  updater artifacts.
 - `scripts/verify-release.mjs` audits metadata, exports, publish allowlist,
   community files, relative links, LF endings, and private-path residue.
 
 CI runs these on Linux and Windows with Node 22 and 24. The release workflow
 packs only after the same suite passes on a version tag.
 
-## 11. Self-update
+## 11. Updates
 
-The updater engine `lib/updater.js` with the headless CLI
-`scripts/update-standalone.mjs` is the only component that writes plugin files
-other than the session cleaner. The headless script is shipped with the main
-plugin and is what the companion route below launches. The Windows
-double-click wrappers (`Update-ArchiveCleaner.ps1`, `Update-ArchiveCleaner.cmd`)
-were removed in 1.5.2.
+Updates are provided by DSH's built-in plugin manager, the same mechanism as
+the QQ bot: the plugin is published to npm as `dsh-archive-cleaner-luowen` and
+installed from a registry spec. DSH checks the registry for newer versions and
+installs them from **Settings → Plugins → dsh-archive-cleaner-luowen**. The
+plugin itself contains no update-check, download, or file-replacement code, no
+update HTTP route, no companion bundle, and no standalone updater.
 
-The update card on the main plugin's detail page is contributed by a separate
-always-on companion bundle, `updater/` (`dsh-archive-cleaner-updater`). It
-declares no `engines.dsh` or DSH peer dependencies, so DSH accepts it on any
-version, and it stays active while the main plugin is disabled or refused.
-The companion owns only the `plugins.detail.section` card for the
-`dsh-archive-cleaner` subject and the `POST /archive-cleaner/standalone-update`
-route; that route starts the main plugin directory's
-`scripts/update-standalone.mjs --dir <plugin dir> --json` (with `--check` when
-requested) as a child process and returns its JSON output. Neither bundle
-contains a GitHub client, archive extraction, validation, or file replacement
-for updates; those exist only in the standalone updater.
-
-`check()` asks the GitHub Releases API for the fixed repository
-`luowen-669/dsh-archive-cleaner-luowen` and caches the answer in memory for two
-minutes; the CLI's `--check` reads it without writing. Because anonymous API
-calls are limited to 60 per hour, a 403/429 response first retries with a
-token from `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`; without a token the
-lookup falls back to the web `/releases/latest` redirect (and then the
-releases Atom feed). A failed API tarball download falls back to the codeload
-archive URL. `update()` then:
-
-1. takes a cross-process lock file in the OS temp directory keyed by the
-   resolved installation path, refusing a second updater with
-   `update-in-progress` and taking over locks left by a dead process or older
-   than 30 minutes;
-2. refuses unless the requested version (when given) equals the latest release
-   and is newer than the version read from `package.json` on disk;
-3. downloads the tag's source tarball from
-   `https://api.github.com/repos/luowen-669/dsh-archive-cleaner-luowen/tarball/v<tag>`
-   (redirected to `codeload.github.com`) under a 32 MiB archive / 96 MiB
-   extracted / 2000 file limit;
-4. extracts regular files and directories with a dependency-free tar reader,
-   rejecting absolute paths, `..`, and symlinks;
-5. verifies the staged package name, exact version, `engines.dsh`, and required
-   runtime files;
-6. copies the currently installed managed files into
-   `~/.dsh/dsh-archive-cleaner/backups/<from>-to-<to>-<timestamp>/files/`
-   with a `manifest.json`, replaces the managed files and directories in place
-   (package.json last), verifies the new version, and restores the backup if
-   any step fails;
-7. releases its own lock by token in `finally`.
-
-Managed items are `index.js`, `client.js`, `cordis.patch.yml`, `icon.svg`,
-`README.md`, `README.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
-`CODE_OF_CONDUCT.md`, `SECURITY.md`, `LICENSE`, `package.json`,
-`scripts/update-standalone.mjs`, and the `lib/`, `locale/`, `docs/`, `updater/`
-directories. `.git/`, `tests/`, `.github/`, and other files under `scripts/`
-in a source checkout are never removed or overwritten. The legacy wrapper
-names `Update-ArchiveCleaner.ps1` and `Update-ArchiveCleaner.cmd` stay in the
-managed-file list only so an update deletes stale copies from older
-installations. The updater does not request an HMR reload: restart or reload
-DSH after it finishes.
+Maintainer releases bump `package.json` and `CHANGELOG.md`, commit, and push a
+matching `v*` tag. `.github/workflows/release.yml` runs the checks, packs the
+tarball, publishes through npm trusted publishing (GitHub Actions OIDC), waits
+for the registry to expose the new version, and then creates the GitHub
+Release. No npm publishing token is stored in the repository or GitHub Secrets.
