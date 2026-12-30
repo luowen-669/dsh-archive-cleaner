@@ -26,6 +26,18 @@ test('public package and client module share a name that no local path alias can
   assert.match(fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8'), new RegExp(`^\\s+name: ${main.name}$`, 'm'))
 })
 
+test('plugin-page descriptions keep the npm update mechanism without product comparisons', () => {
+  const readMeta = language => JSON.parse(fs.readFileSync(path.join(root, 'locale', `${language}.json`), 'utf8')).meta
+  const zh = readMeta('zh')
+  const en = readMeta('en')
+  assert.match(zh.description, /更新由 DSH 插件管理器通过 npm 内置检查并更新。/)
+  assert.match(en.description, /Updates are handled by DSH's built-in plugin manager through npm\./)
+  for (const meta of [zh, en]) {
+    assert.doesNotMatch(meta.description, /QQ|腾讯|Tencent/i)
+    assert.doesNotMatch(meta.description, /\bsame mechanism\b|相同/i)
+  }
+})
+
 test('legacy standalone updater, window wrappers, and companion bundle are removed', () => {
   const main = pkg('.')
   assert.equal(main.scripts['update:standalone'], undefined)

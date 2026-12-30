@@ -1,6 +1,6 @@
 {
   "name": "dsh-archive-cleaner-luowen",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "description": "Permanently delete archived DeepSeek Harness sessions from the sidebar, with a confirmation dialog, cascade cleanup, an archived_sessions agent tool, and built-in npm updates.",
   "author": "dsh-archive-cleaner-luowen contributors",
   "homepage": "https://github.com/luowen-669/dsh-archive-cleaner-luowen#readme",

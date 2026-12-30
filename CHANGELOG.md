@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-30
+
+### Changed
+
+- Removed the unrelated product comparison from the Chinese and English plugin
+  descriptions shown on the DSH plugin page. The descriptions still state that
+  DSH checks and updates the plugin through npm.
+- Version and diagnostics report `1.6.4`.
+
 ## [1.6.3] - 2026-12-30
 
 ### Removed
@@ -512,7 +521,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.3...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.4...HEAD
+[1.6.4]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.4
 [1.6.3]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.3
 [1.6.2]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.2
 [1.6.1]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.1
