@@ -24,6 +24,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
 - **One-click update:** the refresh icon beside **Clean archived** asks GitHub for the latest release. When a newer version exists, one click on **Update to vX.Y.Z** downloads the source from GitHub, verifies the package identity, replaces the installed files, and asks DSH to reload the plugin.
+- **Update card on the plugin detail page:** DSH **Settings → Plugins → dsh-archive-cleaner** shows the installed version, the latest version, **Update to vX.Y.Z**, "Check again", and "Retry" at the bottom of the version-information page. This is the primary update entry and shares the same Host routes as the sidebar refresh button.
 - **Update without starting the plugin:** the installation ships a standalone updater (`Update-ArchiveCleaner.cmd` / `Update-ArchiveCleaner.ps1` / `scripts/update-standalone.mjs`) that talks to GitHub directly, needs neither a running DSH nor an enabled plugin, and keeps working when a major client upgrade refuses to load the plugin.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
@@ -66,6 +67,8 @@ plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
 The Host reloads and the Client receives new code over HMR. The owning-handle map is shared per Agent registry, so a reloaded instance still releases Agents that were resident before the reload.
 
 ### One-click update (source fetched from GitHub)
+
+The primary entry is the **Plugin update** card at the bottom of the **Settings → Plugins → dsh-archive-cleaner** detail page: opening the page checks GitHub automatically, and a newer release offers **Update to vX.Y.Z** directly. The refresh icon beside **Clean archived** in the sidebar footer remains as a shortcut that opens the same update dialog.
 
 1. Click the refresh icon to the right of **Clean archived** in the sidebar footer. The plugin asks the GitHub Releases API for the latest published release.
 2. The dialog either reports **You are on the latest version, vX.Y.Z** or shows the new version, its release notes, and an **Update to vX.Y.Z** button.

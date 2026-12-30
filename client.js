@@ -3,7 +3,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useEffect, useRef, useSyncExternalStore } = React
+    const { useCallback, useEffect, useRef, useState, useSyncExternalStore } = React
     const NS = 'archiveCleaner'
     const PROTOCOL_HEADER = 'x-dsh-archive-cleaner'
     const EMPTY_IDS = Object.freeze([])
@@ -128,6 +128,15 @@ window.__ModuleLoader__.load({
         'update.close': '关闭',
         'update.repo': '源码仓库',
         'update.progress': '正在更新插件',
+        'detail.title': '插件更新',
+        'detail.subtitle': '从 GitHub Release 检查并安装新版 dsh-archive-cleaner。',
+        'detail.current': '当前版本 v{version}',
+        'detail.available': '可更新到 v{latest}',
+        'detail.upToDate': '已是最新',
+        'detail.recheck': '重新检查',
+        'detail.checking': '检查中…',
+        'detail.unavailable': '更新服务不可用：插件宿主未运行或与当前 DSH 不匹配。',
+        'detail.hint': '插件无法加载时，可在插件目录运行 Update-ArchiveCleaner.cmd（Windows）或 node scripts/update-standalone.mjs 完成更新。',
       },
       en: {
         'footer.label': 'Clean archived',
@@ -248,6 +257,15 @@ window.__ModuleLoader__.load({
         'update.close': 'Close',
         'update.repo': 'Source repository',
         'update.progress': 'Updating the plugin',
+        'detail.title': 'Plugin update',
+        'detail.subtitle': 'Check GitHub Releases and install a newer dsh-archive-cleaner.',
+        'detail.current': 'Installed v{version}',
+        'detail.available': 'v{latest} available',
+        'detail.upToDate': 'Up to date',
+        'detail.recheck': 'Check again',
+        'detail.checking': 'Checking…',
+        'detail.unavailable': 'Update service unavailable: the plugin host is not running or does not match this DSH version.',
+        'detail.hint': 'If the plugin cannot load, run Update-ArchiveCleaner.cmd (Windows) or node scripts/update-standalone.mjs from the plugin directory.',
       },
     }
 
@@ -557,6 +575,34 @@ const CSS = `
   .dsh-ac-mask, .dsh-ac-dialog, .dsh-ac-spinner, .dsh-ac-progress::after { animation: none; }
   .dsh-ac-progress::after { width: 100%; opacity: 0.5; }
 }
+`
+
+    const DETAIL_CSS = `
+.dsh-ac-detail {
+  --dsh-ac-detail-ok: color-mix(in srgb, var(--dsw-alias-state-success-primary) 72%, var(--dsw-alias-label-primary));
+  --dsh-ac-detail-error: color-mix(in srgb, var(--dsw-alias-state-error-primary) 74%, var(--dsw-alias-label-primary));
+  display: flex; flex-direction: column; gap: 10px;
+  margin: 12px 0 0; padding: 16px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  font-size: 13px; line-height: 20px;
+}
+.dsh-ac-detailHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dsh-ac-detailTitle { margin: 0; font-size: 14px; font-weight: 600; }
+.dsh-ac-detailSub { margin: 2px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-ac-detailVersions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dsh-ac-detailVersion { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.dsh-ac-detailBadge { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-ac-detailBadge.is-ok { color: var(--dsh-ac-detail-ok); }
+.dsh-ac-detailRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dsh-ac-detailBtn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); font-size: 13px; font-weight: 500; cursor: pointer; }
+.dsh-ac-detailBtn:hover { background: var(--dsw-alias-button-primary-hover); }
+.dsh-ac-detailLink { flex: none; padding: 2px 0; border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font-size: 12px; cursor: pointer; }
+.dsh-ac-detailLink:disabled, .dsh-ac-detailBtn:disabled { opacity: 0.55; cursor: default; }
+.dsh-ac-detailState { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.dsh-ac-detailState.is-ok { color: var(--dsh-ac-detail-ok); }
+.dsh-ac-detailState.is-error { color: var(--dsh-ac-detail-error); }
+.dsh-ac-detailHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 `
 
     function Svg({ size = 16, children }) {
@@ -1050,6 +1096,127 @@ const CSS = `
 
         const store = createStore(api, t)
         const updateStore = createUpdateStore(api, t)
+
+        /**
+         * Update section on the DSH Plugins page for this bundle's own detail
+         * page (version information). It is the primary update entry and uses
+         * the same Host routes as the sidebar update dialog.
+         */
+        function UpdateSection({ subject }) {
+          useLocale()
+          const pkg = subject !== null && subject !== undefined && subject.kind === 'bundle' ? subject.pkg : undefined
+          const isOurs = pkg !== undefined && pkg.name === 'dsh-archive-cleaner'
+          const installedVersion = typeof pkg?.version === 'string' ? pkg.version : ''
+          const [state, setState] = useState({ phase: 'idle', info: null, result: null, error: null, retryInstall: false })
+          const run = useRef(0)
+
+          const failure = (error) => {
+            if (error && error.code === 'timeout') return t('error.timeout')
+            if (error && error.code === 'network') return t('error.network')
+            if (error && error.status === 404) return t('detail.unavailable')
+            return t('error.generic', { message: error instanceof Error ? error.message : String(error) })
+          }
+
+          const check = useCallback(async () => {
+            if (!isOurs) return
+            const mine = ++run.current
+            setState({ phase: 'checking', info: null, result: null, error: null, retryInstall: false })
+            try {
+              const info = await api('/archive-cleaner/update/check', { method: 'GET', timeoutMs: 30000 })
+              if (mine !== run.current) return
+              setState({ phase: info?.updateAvailable === true ? 'available' : 'current', info, result: null, error: null, retryInstall: false })
+            } catch (error) {
+              if (mine !== run.current) return
+              setState({ phase: 'error', info: null, result: null, error: failure(error), retryInstall: false })
+            }
+          }, [isOurs, t])
+
+          const install = useCallback(async () => {
+            if (state.phase === 'updating' || state.info?.updateAvailable !== true) return
+            const mine = ++run.current
+            const info = state.info
+            setState({ ...state, phase: 'updating', result: null, error: null, retryInstall: false })
+            try {
+              const result = await api('/archive-cleaner/update', {
+                method: 'POST',
+                timeoutMs: 300000,
+                headers: { 'content-type': 'application/json', [PROTOCOL_HEADER]: '1' },
+                body: JSON.stringify({}),
+              })
+              if (mine !== run.current) return
+              if (result?.updated === true) {
+                setState({ phase: 'done', info, result, error: null, retryInstall: false })
+              } else {
+                setState({
+                  phase: 'current',
+                  info: { ...info, currentVersion: result?.currentVersion ?? info.currentVersion },
+                  result, error: null, retryInstall: false,
+                })
+              }
+            } catch (error) {
+              if (mine !== run.current) return
+              setState({ phase: 'error', info, result: null, error: failure(error), retryInstall: true })
+            }
+          }, [state, t])
+
+          useEffect(() => {
+            if (isOurs) void check()
+          }, [isOurs, installedVersion])
+
+          useEffect(() => () => { run.current += 1 }, [])
+
+          if (!isOurs) return null
+
+          const info = state.info ?? {}
+          const result = state.result ?? {}
+          const latest = info.latestVersion
+          const current = installedVersion || info.currentVersion || ''
+          const busy = state.phase === 'checking' || state.phase === 'updating'
+
+          return h('section', {
+            className: 'dsh-ac-detail',
+            'data-dsh-archive-cleaner': 'detail-update',
+            'aria-label': t('detail.title'),
+          },
+          h('style', { 'data-dsh-archive-cleaner-style': 'detail' }, DETAIL_CSS),
+          h('div', { className: 'dsh-ac-detailHead' },
+            h('div', null,
+              h('h3', { className: 'dsh-ac-detailTitle' }, t('detail.title')),
+              h('p', { className: 'dsh-ac-detailSub' }, t('detail.subtitle'))),
+            h('button', {
+              type: 'button',
+              className: 'dsh-ac-detailLink',
+              disabled: busy,
+              onClick: () => void check(),
+            }, t(state.phase === 'checking' ? 'detail.checking' : 'detail.recheck'))),
+          h('div', { className: 'dsh-ac-detailVersions' },
+            h('span', { className: 'dsh-ac-detailVersion' }, t('detail.current', { version: current === '' ? '—' : current })),
+            state.phase === 'available' ? h('span', { className: 'dsh-ac-detailBadge' }, t('detail.available', { latest })) : null,
+            state.phase === 'current' ? h('span', { className: 'dsh-ac-detailBadge is-ok' }, t('detail.upToDate')) : null),
+          state.phase === 'available' ? h('div', { className: 'dsh-ac-detailRow' },
+            h('button', {
+              type: 'button',
+              className: 'dsh-ac-detailBtn',
+              'data-ac-detail-install': '',
+              onClick: () => void install(),
+            }, h(RefreshIcon, { size: 15 }), t('update.install', { latest }))) : null,
+          state.phase === 'updating' ? h('div', { className: 'dsh-ac-detailState', role: 'status' },
+            h('span', { className: 'dsh-ac-spinner' }),
+            h('span', null, t('update.installing')),
+            h('span', null, t('update.installingHint'))) : null,
+          state.phase === 'done' ? h('div', { className: 'dsh-ac-detailState is-ok', role: 'status' },
+            h(CheckCircleIcon, { size: 18 }),
+            h('span', null, `${t('update.done', { from: result.fromVersion ?? '', to: result.toVersion ?? '' })} ${t(result.reload === 'scheduled' ? 'update.doneReload' : 'update.doneRestart')}`)) : null,
+          state.phase === 'error' ? h('div', { className: 'dsh-ac-detailState is-error', role: 'alert' },
+            h(XCircleIcon, { size: 18 }),
+            h('span', null, state.error),
+            h('button', {
+              type: 'button',
+              className: 'dsh-ac-detailLink',
+              onClick: () => void (state.retryInstall ? install() : check()),
+            }, t('update.retry'))) : null,
+          h('p', { className: 'dsh-ac-detailHint' }, t('detail.hint')))
+        }
 
         function Footer({ wide = true, useWorkspaces }) {
           useLocale()
@@ -1622,6 +1789,12 @@ const CSS = `
           id: 'dsh-archive-cleaner-delete',
           order: 650,
         }, MenuDelete))
+
+        ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
+          name: 'plugins.detail.section',
+          id: 'dsh-archive-cleaner-update',
+          order: 80,
+        }, UpdateSection))
       },
       _internals: { outcomeOf, resultSummary, titleKeyOfOutcome, attachmentSkippedText },
     }

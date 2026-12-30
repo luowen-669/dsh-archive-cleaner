@@ -8,6 +8,27 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.3.1] - 2026-12-30
+
+### Added
+
+- Update controls on the bundle's own detail page in DSH **Settings → Plugins
+  → dsh-archive-cleaner** (the plugin version-information page), registered
+  through the `plugins.detail.section` slot (`id: dsh-archive-cleaner-update`,
+  `order: 80`). The section appears only for the `dsh-archive-cleaner` bundle
+  and shows the installed version, checks GitHub Releases on open, reports
+  "up to date" or the available version, offers "Update to vX.Y.Z", shows
+  progress and the reload/restart result, and exposes "Check again" and
+  "Retry". It reuses the existing `/archive-cleaner/update/check` and
+  `/archive-cleaner/update` Host routes.
+- The section explains that when the plugin cannot load at all, the
+  standalone updater (`Update-ArchiveCleaner.cmd` or
+  `scripts/update-standalone.mjs`) remains available. A bundle refused by DSH
+  before loading cannot render any of its own UI; the standalone updater is
+  the fallback for that state.
+- Version and diagnostics report `1.3.1`; client registration test covers the
+  new slot. Test count stays 43.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added
@@ -248,7 +269,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.1
 [1.3.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.0
 [1.2.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.2
 [1.2.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.1
