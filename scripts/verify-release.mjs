@@ -16,7 +16,7 @@ const read = relative => fs.readFileSync(path.join(root, relative), 'utf8')
 const exists = relative => fs.existsSync(path.join(root, relative))
 
 const pkg = JSON.parse(read('package.json'))
-if (pkg.name !== 'dsh-archive-cleaner') fail('unexpected package name')
+if (pkg.name !== 'dsh-archive-cleaner-luowen') fail('unexpected package name')
 if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(pkg.version ?? '')) fail('package version is not semver')
 if (pkg.license !== 'MIT') fail('package license must be MIT')
 if (pkg.type !== 'module') fail('package must stay ESM')

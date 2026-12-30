@@ -1,6 +1,6 @@
 {
-  "name": "dsh-archive-cleaner",
-  "version": "1.5.2",
+  "name": "dsh-archive-cleaner-luowen",
+  "version": "1.6.1",
   "description": "Permanently delete archived DeepSeek Harness sessions from the sidebar, with a confirmation dialog, cascade cleanup, an archived_sessions agent tool, and a standalone upgrade companion (dsh-archive-cleaner-updater) that offers the update card even when this plugin is disabled.",
   "author": "dsh-archive-cleaner contributors",
   "homepage": "https://github.com/luowen-669/dsh-archive-cleaner#readme",
@@ -64,10 +64,11 @@
     }
   },
   "scripts": {
-    "test": "node --test test/cleaner.test.mjs test/updater.test.mjs test/host.test.mjs test/client.test.mjs test/official-delete.test.mjs test/standalone-updater.test.mjs test/updater-bundle.test.mjs",
+    "test": "node --test test/cleaner.test.mjs test/updater.test.mjs test/host.test.mjs test/client.test.mjs test/official-delete.test.mjs test/standalone-updater.test.mjs test/updater-bundle.test.mjs test/registry-layout.test.mjs",
     "check:syntax": "node --check index.js && node --check lib/cleaner.js && node --check lib/updater.js && node --check client.js && node --check scripts/update-standalone.mjs && node --check updater/index.js && node --check updater/client.js",
     "update:standalone": "node scripts/update-standalone.mjs",
     "check:manifest": "node scripts/verify-release.mjs",
+    "prepublishOnly": "npm run check",
     "check": "npm run check:syntax && npm run check:manifest && npm test"
   },
   "license": "MIT"

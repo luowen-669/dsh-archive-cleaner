@@ -10,7 +10,7 @@ window.__ModuleLoader__.load({
     const DICT = {
       zh: {
         'detail.title': '插件更新',
-        'detail.subtitle': '从 GitHub 检查新版本并更新插件文件。',
+        'detail.subtitle': '检查 GitHub 新版本，供源码安装更新；npm 安装请用 DSH 内置的版本与更新按钮。',
         'detail.current': '当前版本 v{version}',
         'detail.available': '可更新到 v{latest}',
         'detail.upToDate': '已是最新',
@@ -36,7 +36,7 @@ window.__ModuleLoader__.load({
       },
       en: {
         'detail.title': 'Plugin update',
-        'detail.subtitle': 'Check GitHub for a newer version and update the plugin files.',
+        'detail.subtitle': 'Check GitHub for source installs. For npm installs, use DSH\'s built-in version and update controls.',
         'detail.current': 'Installed v{version}',
         'detail.available': 'v{latest} available',
         'detail.upToDate': 'Up to date',
@@ -168,7 +168,7 @@ window.__ModuleLoader__.load({
         function UpdaterSection({ subject }) {
           useLocale()
           const pkg = subject !== null && subject !== undefined && subject.kind === 'bundle' ? subject.pkg : undefined
-          const isOurs = pkg !== undefined && pkg.name === 'dsh-archive-cleaner'
+          const isOurs = pkg !== undefined && pkg.name === 'dsh-archive-cleaner-luowen'
           const installedVersion = typeof pkg?.version === 'string' ? pkg.version : ''
           const [state, setState] = useState({ phase: 'idle', info: null, result: null, error: null, log: '', checkedAt: null })
           const run = useRef(0)

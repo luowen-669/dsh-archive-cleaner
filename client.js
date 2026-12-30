@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-archive-cleaner',
+  id: 'dsh-archive-cleaner-luowen',
   factory(require) {
     const React = require('react')
     const h = React.createElement

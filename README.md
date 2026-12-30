@@ -1,4 +1,4 @@
-# dsh-archive-cleaner
+# dsh-archive-cleaner-luowen
 
 **给 DeepSeek Harness（DSH）补上真正的“永久删除已归档会话”。**
 
@@ -26,6 +26,18 @@ DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记�
 - **可无障碍操作**：语义化对话框与复选框、`aria-disabled` 加原因关联、常驻读屏播报区域、`aria-busy`、不确定进度条、危险色向主文字色混色以满足对比度，支持 `prefers-reduced-motion` 和明暗主题 token。
 
 ## 安装
+
+### 从 npm 安装并更新
+
+```sh
+dsh plugin --profile desktop add dsh-archive-cleaner-luowen
+```
+
+请使用包含连字符的完整新包名，不要用已被他人占用的 `dsh-archive-cleaner`。npm 安装不需要常驻更新助手；在 **设置 → 插件 → dsh-archive-cleaner-luowen** 的版本信息区域由 DSH 内置检查并更新。发布新版后才能检查到新版。旧版自写「插件更新」卡片只更新其 GitHub Release 安装；不能用它把 npm 安装替换成源码文件。
+
+维护者发版：更新 `package.json` 版本号与 `CHANGELOG.md`，提交后推送匹配的 `v*` 标签。`.github/workflows/release.yml` 会测试并打包，再通过 npm trusted publishing（GitHub Actions OIDC）发布到 npm，等新版本在 registry 可读后创建 GitHub Release。仓库和 GitHub Secrets 都不保存 npm 发布 token。
+
+### 从源码安装
 
 要求 DSH 桌面版 `0.4.0-rc.2` 及 Node.js `22.13+`。运行时只用 Node 内置模块，不需要安装任何 npm 依赖，也没有构建步骤。
 

@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -27,6 +28,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Require tag and package version to agree
         shell: bash
@@ -42,9 +44,30 @@ jobs:
         run: |
           set -euo pipefail
           npm pack
-          tgz="$(ls dsh-archive-cleaner-*.tgz)"
+          tgz="$(ls dsh-archive-cleaner-luowen-*.tgz)"
           sha256sum "$tgz" > SHA256SUMS
           cat SHA256SUMS
+
+      - name: Publish to npm with trusted publishing
+        run: npm publish --access public
+
+      - name: Verify the published version is live
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          spec="$(node -p "require('./package.json').name")@${version}"
+          for attempt in $(seq 1 30); do
+            published="$(npm view "$spec" version --prefer-online --registry=https://registry.npmjs.org/ 2>/dev/null || true)"
+            if [ "$published" = "$version" ]; then
+              echo "$spec is live on npm"
+              exit 0
+            fi
+            echo "Waiting for $spec ($attempt/30)..."
+            sleep 10
+          done
+          echo "Timed out waiting for $spec to become available on npm" >&2
+          exit 1
 
       - name: Publish GitHub Release with generated notes
         shell: bash
@@ -56,10 +79,10 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --repo "$GH_REPO" >/dev/null 2>&1; then
             # A maintainer may have created the tag/release in the web UI to
             # bootstrap publishing. Attach the verified build to that release.
-            gh release upload "$GITHUB_REF_NAME" dsh-archive-cleaner-*.tgz SHA256SUMS --clobber --repo "$GH_REPO"
+            gh release upload "$GITHUB_REF_NAME" dsh-archive-cleaner-luowen-*.tgz SHA256SUMS --clobber --repo "$GH_REPO"
           else
-            gh release create "$GITHUB_REF_NAME" dsh-archive-cleaner-*.tgz SHA256SUMS \
+            gh release create "$GITHUB_REF_NAME" dsh-archive-cleaner-luowen-*.tgz SHA256SUMS \
               --verify-tag \
               --generate-notes \
-              --title "dsh-archive-cleaner $GITHUB_REF_NAME"
+              --title "dsh-archive-cleaner-luowen $GITHUB_REF_NAME"
           fi

@@ -6,7 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-Nothing yet.
+## [1.6.1] - 2026-12-30
+
+### Changed
+
+- Release tags now publish directly from `.github/workflows/release.yml` with
+  npm trusted publishing (GitHub Actions OIDC). No long-lived npm token is
+  stored in the repository or GitHub secrets. The workflow waits for npm's
+  asynchronous registry processing to expose the new version before creating
+  the GitHub Release.
+
+## [1.6.0] - 2026-12-30
+
+### Changed
+
+- Public npm package name is now `dsh-archive-cleaner-luowen`. The client module
+  id and bundle patch use the same name as the manifest. The GitHub repository
+  path is unchanged.
+- The existing companion update card recognises only the renamed npm package for
+  source-install update checks. Registry copies use DSH's native version and
+  update controls and need no companion bundle.
+- `prepublishOnly` runs the release audit and test suite before an npm publish.
 
 ## [1.5.2] - 2026-12-30
 
@@ -453,7 +473,9 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.6.1
+[1.6.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.6.0
 [1.5.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.2
 [1.5.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.1
 [1.5.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.0

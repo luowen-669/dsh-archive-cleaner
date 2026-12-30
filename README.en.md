@@ -1,4 +1,4 @@
-# dsh-archive-cleaner
+# dsh-archive-cleaner-luowen
 
 **Real permanent deletion for archived DeepSeek Harness (DSH) sessions.**
 
@@ -30,6 +30,18 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Accessible interaction:** semantic dialog and checkboxes, `aria-disabled` rows with associated reasons, a persistent live region, `aria-busy`, indeterminate progress, focus restoration, reduced-motion support, and AA-oriented mixed status colors for both DSH themes.
 
 ## Installation
+
+### From npm (built-in updates)
+
+```sh
+dsh plugin --profile desktop add dsh-archive-cleaner-luowen
+```
+
+Use the full hyphenated package name; `dsh-archive-cleaner` belongs to another publisher. npm installs do not need a companion updater: DSH checks the registry and updates from **Settings → Plugins → dsh-archive-cleaner-luowen**. A newer version must first be published. The legacy **Plugin update** card updates only its GitHub Release installation and must not replace a registry installation with source files.
+
+Maintainer releases: bump the version in `package.json` and update `CHANGELOG.md`, commit, then push the matching `v*` tag. `.github/workflows/release.yml` runs the checks, packs the tarball, publishes through npm trusted publishing (GitHub Actions OIDC), and creates the GitHub Release after npm exposes the new version. No npm publishing token is stored in the repository or GitHub Secrets.
+
+### From a source checkout
 
 Requires the DSH desktop app `0.4.0-rc.2` and Node.js `22.13+`. Runtime code uses Node built-ins only: there are no npm dependencies to install and no build step.
 
