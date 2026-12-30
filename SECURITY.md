@@ -9,7 +9,8 @@ issues even when they are not remote-code-execution vulnerabilities.
 
 | Version | Supported | Runtime baseline |
 |---|---|---|
-| 1.0.1 | Yes | DSH `0.3.0-rc.5`, Node.js 22.13+ |
+| 1.2.0 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.0.1 | No | DSH `0.3.0-rc.5`, Node.js 22.13+ (superseded) |
 | 1.0.0 | No | DSH `0.3.0-rc.4`, Node.js 22.13+ (superseded) |
 | < 1.0.0 | No | Unreleased development builds |
 

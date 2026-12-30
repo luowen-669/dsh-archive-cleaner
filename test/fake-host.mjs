@@ -69,6 +69,16 @@ export class FakePersistence {
 
   hasPendingSession(id) { return this.tracker.pending.has(id) }
 
+  capabilities() { return { delete: true } }
+
+  /** Simulate the JSONL backend's reservation delete for the fake official registry. */
+  deleteStored(id) {
+    const meta = this.host.sessions.get(id)
+    if (meta === undefined) return
+    fs.rmSync(meta.dir, { recursive: true, force: true })
+    this.host.sessions.delete(id)
+  }
+
   async stat(id) {
     const meta = this.host.sessions.get(id)
     if (meta === undefined) return undefined
@@ -111,7 +121,7 @@ export class FakeQuery {
     for (const meta of this.host.sessions.values()) {
       if (!fs.existsSync(meta.file)) continue
       records.push({
-        header: { id: meta.id, createdAt: meta.createdAt, cwd: meta.cwd },
+        header: { id: meta.id, createdAt: meta.createdAt, cwd: meta.cwd, parentSession: meta.parentSession },
         live: this.host.sessionsLive.has(meta.id),
         persisted: true,
       })
@@ -138,8 +148,56 @@ export class FakeProjectionCache {
   }
 }
 
+/**
+ * DSH 0.4 registry double: deleteSession removes the root and every descendant
+ * with a parentSession link, drops workspace accounting, archive, and pin
+ * entries, and announces workspace/session-deleted like the real registry.
+ */
+export class FakeOfficialRegistry extends FakeRegistry {
+  constructor(host) {
+    super(host)
+    this.deleteSessionCalls = []
+    this.stopRequests = []
+  }
+
+  async deleteSession(rootId) {
+    this.deleteSessionCalls.push(rootId)
+    const host = this.host
+    if (host.deleteError !== undefined) throw host.deleteError
+    if (!host.sessions.has(rootId)) {
+      throw Object.assign(new Error(`cannot delete session '${rootId}': no such session`), { name: 'WorkspaceUnknownSessionError' })
+    }
+    const ids = new Set([rootId])
+    let grew = true
+    while (grew) {
+      grew = false
+      for (const meta of host.sessions.values()) {
+        if (typeof meta.parentSession === 'string' && ids.has(meta.parentSession) && !ids.has(meta.id)) {
+          ids.add(meta.id)
+          grew = true
+        }
+      }
+    }
+    this.stopRequests.push([...ids])
+    for (const id of ids) {
+      host.sessionsLive.delete(id)
+      host.agentsLive.delete(id)
+      host.persistence.deleteStored(id)
+      const entity = this.entities.get('ws-default')
+      entity.record.sessionIds = entity.record.sessionIds.filter(candidate => candidate !== id)
+    }
+    this.state = {
+      ...this.state,
+      archivedSessionIds: this.state.archivedSessionIds.filter(id => !ids.has(id)),
+      pinnedSessionIds: this.state.pinnedSessionIds.filter(id => !ids.has(id)),
+    }
+    host.events.push(['workspace/session-deleted', { sessionIds: [...ids] }])
+    return [...ids]
+  }
+}
+
 export class FakeHost {
-  constructor(root) {
+  constructor(root, options = {}) {
     this.root = root
     this.dirs = {
       sessions: path.join(root, 'sessions'),
@@ -154,7 +212,7 @@ export class FakeHost {
     this.sessionsLive = new Map()
     this.agentsLive = new Map()
     this.events = []
-    this.registry = new FakeRegistry(this)
+    this.registry = options.official === true ? new FakeOfficialRegistry(this) : new FakeRegistry(this)
     this.persistence = new FakePersistence(this)
     this.query = new FakeQuery(this)
     this.projectionCache = new FakeProjectionCache(this)
@@ -171,9 +229,9 @@ export class FakeHost {
     this.ctx.get = name => this.ctx[name]
   }
 
-  static async create() {
+  static async create(options = {}) {
     const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-archive-cleaner-test-'))
-    return new FakeHost(root)
+    return new FakeHost(root, options)
   }
 
   async dispose() {
@@ -208,6 +266,7 @@ export class FakeHost {
       title: options.title,
       createdAt: options.createdAt ?? 1790000000000,
       cwd: options.cwd ?? 'C:\\work',
+      parentSession: options.parent,
       version: 4,
       events,
       corrupt: options.corrupt === true,

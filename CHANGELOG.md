@@ -8,6 +8,53 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.2.0] - 2026-12-30
+
+DSH 0.4 compatibility release.
+
+### Changed
+
+- `engines.dsh` raised to `^0.4.0-rc.2`; version and diagnostics report `1.2.0`.
+- On DSH 0.4 `lib/cleaner.js` now performs permanent deletion through the
+  public `workspaceRegistry.deleteSession(sessionId)` API. The Host dispatches
+  `workspace/session-stop` for the whole deletion set (root plus subagent and
+  side-conversation descendants), waits up to `deleteReleaseTimeoutMs`, takes
+  each member's write lock, removes stored history and every workspace,
+  archive, pin, and header-index reference, and emits
+  `workspace/session-deleted`. The plugin no longer stops Agents itself,
+  removes session files, or commits registry state on this path.
+- `deleteSession()` errors are mapped to per-row results:
+  `WorkspaceUnknownSessionError` → `not-found`,
+  `WorkspaceSessionReleaseTimeoutError` / `SessionAlreadyOwnedError` →
+  `session-busy`, `WorkspaceSessionDeleteUnsupportedError` →
+  `delete-unsupported`, `WorkspaceSessionDeleteOriginError` →
+  `not-deletable`, anything else → `delete-failed`.
+- A live or idle resident archived session is now listed as deletable on DSH
+  0.4 because the Host stops and releases it; only the session executing the
+  request (`DSH_SESSION_ID`) and backends without delete support are refused
+  before the call.
+- Attachment references are collected before deletion from every member of the
+  deletion set, so attachments referenced only by subagent or side
+  descendants are reclaimed as well. Projection-cache and query-cache sweeps
+  remain best-effort hygiene after the Host deletion.
+- The DSH 0.3 manual path (`detachSession`, `setState`, direct file removal,
+  tracked `AgentHandle.dispose`) is retained as a fallback for hosts whose
+  registry has no `deleteSession()`; its behavior is unchanged.
+
+### Added
+
+- `test/fake-host.mjs`: `FakeOfficialRegistry` and persistence deletion
+  simulation for the 0.4 contract.
+- `test/official-delete.test.mjs`: six tests covering Host delegation,
+  descendant-only attachment reclamation, live-session delegation, current
+  session refusal, release-timeout skipping, corrupt-log scanning, and
+  `all=true` batch semantics. Test count is now 37.
+
+### Documentation
+
+- READMEs, SECURITY supported-version table, architecture note, and issue
+  templates now name DSH `0.4.0-rc.2` as the supported baseline.
+
 ## [1.1.0] - 2026-12-24
 
 One-click self-update from GitHub.
@@ -135,7 +182,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.0
 [1.1.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.1.0
 [1.0.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.1
 [1.0.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.0

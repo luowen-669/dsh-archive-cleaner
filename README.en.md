@@ -6,7 +6,7 @@
 
 Repository: <https://github.com/luowen-669/dsh-archive-cleaner>
 
-`DSH 0.3.0-rc.5` · `Node.js ≥ 22.13` · `zero runtime dependencies` · `MIT`
+`DSH 0.4.0-rc.2` · `Node.js ≥ 22.13` · `zero runtime dependencies` · `MIT`
 
 ---
 
@@ -16,7 +16,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 2. a red **Delete permanently…** item on archived session context menus;
 3. an `archived_sessions` agent tool with `list` and `delete` actions.
 
-> Permanent deletion cannot be undone. Only archived sessions that are currently releasable are accepted; running agents are always refused. The red confirmation screen puts initial focus on the safe **Back** action.
+> Permanent deletion cannot be undone. Only archived sessions are accepted; on DSH 0.4 a resident or running archived session is first stopped and released by the Host's deletion flow before it is removed, except the session that is executing the request itself. The red confirmation screen puts initial focus on the safe **Back** action.
 
 ## Features
 
@@ -25,13 +25,13 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
 - **One-click update:** the refresh icon beside **Clean archived** asks GitHub for the latest release. When a newer version exists, one click on **Update to vX.Y.Z** downloads the source from GitHub, verifies the package identity, replaces the installed files, and asks DSH to reload the plugin.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
-- **Conservative retention:** unarchived sessions, running agents, shared attachments, and backups outside DSH's active stores are not touched.
+- **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
 - **Accessible interaction:** semantic dialog and checkboxes, `aria-disabled` rows with associated reasons, a persistent live region, `aria-busy`, indeterminate progress, focus restoration, reduced-motion support, and AA-oriented mixed status colors for both DSH themes.
 
 ## Installation
 
-Requires the DSH desktop app `0.3.0-rc.5` (verified on Windows) and Node.js `22.13+`. Runtime code uses Node built-ins only: there are no npm dependencies to install and no build step.
+Requires the DSH desktop app `0.4.0-rc.2` and Node.js `22.13+`. Runtime code uses Node built-ins only: there are no npm dependencies to install and no build step.
 
 ### From a source checkout (verified in the live desktop app)
 
@@ -50,7 +50,7 @@ plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner
 
 A successful install reports `application: "applied"` and `enabled: true`. **Clean archived** appears at the bottom of the sidebar and `archived_sessions` appears in the model's tool list.
 
-> **Restart DSH once after first installing.** The plugin can only release idle resident agents whose owning handle it observed after loading. Agents that were already resident before installation are conservatively reported as “in use”. A restart lets those agents become cold, after which they can be deleted normally; later sessions do not require another restart for this reason.
+> **DSH 0.4 no longer needs a restart for deletion.** The Host's `workspaceRegistry.deleteSession()` dispatches `workspace/session-stop` for the whole deletion set, waits for holders to release, and takes the write locks itself; the legacy DSH 0.3 manual path retains the “restart once after first installing” limitation.
 
 ### From a GitHub Release
 
@@ -123,20 +123,31 @@ Archived rows have a red **Delete permanently…** item; unarchived rows do not.
 
 | Object | Behavior |
 |---|---|
-| `sessions/<project>/<session-id>/` | Recursively removed |
+| `sessions/<project>/<session-id>/` | Recursively removed by `workspaceRegistry.deleteSession()` on DSH 0.4 (together with subagent and side-conversation descendants); removed by the plugin only on the DSH 0.3 fallback path |
 | `sessions/<project>/` | Removed only when empty |
 | Projection checkpoint `storages/session_projcache/sessions/<id>.json*` | Removed through the cache table's persistent delete plus cleanup of checkpoint backup files |
 | JSONL persistence hot caches | Per-ID invalidation of `coldLogMemo`, `listedHeaders`, and `migrationPreparations` |
 | `sessionQuery` observations | Invalidated; if the SQLite index is open, matching search rows are deleted too |
-| `workspaces[].sessionIds` | Removed through `detachSession(id)`, persisted, and broadcast |
-| `archivedSessionIds`, `pinnedSessionIds` | Submitted through the registry's serialized operation queue and persisted/broadcast |
+| `workspaces[].sessionIds` | Removed, persisted, and broadcast as `workspace/session-deleted` by the registry on DSH 0.4; `detachSession(id)` is used only on the 0.3 fallback path |
+| `archivedSessionIds`, `pinnedSessionIds` | Removed from both sets by the registry after deletion on DSH 0.4; submitted by the plugin only on the 0.3 fallback path |
 | Managed attachments | Only canonical objects, aliases, and empty parent directories referenced by deleted sessions and by **no** surviving session are removed |
 | Derived request-image cache | Cleared only when orphan attachment objects were actually removed; rebuilt on demand |
 | Ghost archive entries with no files | Registry is still cleaned and the row reports `wasMissingOnDisk` |
-| Running agent, unarchived, pending, write-handle/open-handle owner | Refused or skipped without touching files or registry |
+| Running archived agent | On DSH 0.4 the Host's `workspace/session-stop` listeners stop and release it before deletion; a timeout or a lock held by another process refuses the whole deletion before anything is written |
+| Unarchived, pending, write-handle/open-handle owner | Unarchived rows are skipped; write-lock conflicts are refused by the Host before any write on DSH 0.4 |
+| The session executing this delete request | Always skipped as `session-live`; the current Agent is not interrupted |
 | Backups, snapshots, and exports outside DSH's active stores | Never touched |
 
-### Idle archived agents that are still resident
+### Archived agents that are still resident (DSH 0.4)
+
+On DSH 0.4, `workspaceRegistry.deleteSession(id)` first dispatches `workspace/session-stop` for the whole deletion set (the root plus its subagent and side-conversation descendants), waits up to `deleteReleaseTimeoutMs`, then takes each member's persistence write lock, removes stored history, drops the members from workspace accounting, the archive/pin sets, and the header index, and announces `workspace/session-deleted`. The plugin's Agent and the built-in listeners respond to the stop request and release the handles they own.
+
+- Running or idle archived agent → stopped and released by the Host, then deleted.
+- Stop timeout or a member still held by another process → refused before any write and reported per row as `session-busy`; files and registry state stay intact.
+- The session executing this request → skipped as `session-live` before the Host is called.
+- Backend without delete support (`capabilities().delete === false`) → skipped as `delete-unsupported`.
+
+### Archived agents that are still resident (DSH 0.3 fallback path)
 
 When DSH archives a just-finished session it hides the session but does not necessarily destroy the idle resident agent, whose log write handle may still be open. The Web controller calls `ctx.agents.create/resume` but keeps only `handle.agent`; the owner-only `handle.dispose` is otherwise lost.
 
@@ -176,6 +187,11 @@ Common per-row codes:
 | Code | Meaning |
 |---|---|
 | `not-archived` / `invalid-id` | Outside archive set / not a valid `session-<uuid>`; nothing happened |
+| `not-found` | DSH 0.4 Host reports the root session no longer exists |
+| `session-busy` | DSH 0.4 Host timed out waiting for holders to stop, or another process holds a write lock; nothing was written |
+| `delete-unsupported` | The persistence backend reports no delete support (`capabilities().delete === false`) |
+| `not-deletable` | The target is a subagent whose creator still exists; it can only be deleted with its root |
+| `delete-failed` | DSH 0.4 Host failed to remove history or update the registry after taking the locks; surviving members keep their registry state |
 | `session-live` / `agent-live` | Still resident and not a releasable tracked idle agent |
 | `pending-session` / `write-handle-open` / `handle-open` | Not materialized yet, or still owned by a writer/open handle |
 | `filesystem-delete-failed` | Filesystem refused log removal; registry is left intact for retry |
@@ -207,10 +223,10 @@ Five routes live on DSH `webServer`, are removed when the plugin unloads, and re
 
 ## Compatibility
 
-- Exercised baseline: **Windows desktop, DSH `0.3.0-rc.5`, dark theme**. `engines.dsh` is `^0.3.0-rc.5`; `engines.node` is `>=22.13.0`.
-- Public behavior such as `KvTable.delete`, `domain/changed`, and `AgentHandle.dispose` is used directly. rc.5 internals such as `detachSession`, `setState/enqueueOperation`, JSONL hot caches, and SQLite `_deleteSession` are probed individually; absence degrades to a skip, warning, or refusal rather than a blind destructive write.
+- Compatibility baseline: **DSH `0.4.0-rc.2`**. `engines.dsh` is `^0.4.0-rc.2`; `engines.node` is `>=22.13.0`. The previous 0.3.0-rc.5 live baseline remains recorded in older releases.
+- The DSH 0.4 primary path relies only on public contracts: `workspaceRegistry.deleteSession()`, `sessionPersistence.capabilities()/stat()`, `sessionQuery.listSessions()/readSession()/readTitle()`, `workspace/session-deleted`, `webServer.register()`, and `tools.register()`. Projection-cache sweeping and query hot-cache invalidation remain best-effort probes (`sessionProjectionCache.table`, `sessionQuery._observations/_db`); their absence degrades to a warning and never undoes the Host's deletion. The 0.3 `detachSession`, `setState/enqueueOperation`, and `AgentHandle.dispose` probes live only on the fallback path.
 - The DSH desktop app has not been exercised on macOS/Linux. Core, Host fake, and Client contract tests run on Linux and Windows with Node 22/24 in CI. Light theme has not been screenshot-reviewed screen by screen, but CSS is token-based plus `color-mix()`, with no fixed palette except the original icon.
-- After a DSH upgrade, run `npm run check`, inspect `/archive-cleaner/diagnostics` in the live profile, confirm idle-agent release and attachment GC, and avoid batch-deleting important archives on an unverified release candidate.
+- After a DSH upgrade, run `npm run check`, inspect `/archive-cleaner/diagnostics` in the live profile, and verify the Host deletion flow, stop listeners, and attachment GC with one temporary archived session. Avoid batch-deleting important archives on an unverified release candidate.
 
 ## Development and testing
 
@@ -224,13 +240,13 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 31 tests: core 13, updater 6, Host 6, Client contracts/result classification 6 |
+| `npm test` | 37 tests: core 13, updater 6, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 6 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 
-Tests use only Node built-ins and synthetic sessions under OS temp directories; they never connect to a real DSH home. Coverage includes cascade deletion and shared-attachment retention, exclusive file aliases, derived cache cleanup, five busy refusals, ghost entries, `all`, aborting GC when survivors are unreadable, corrupt-log registry cleanup, traversal-shaped IDs, serialized duplicate deletion, owned idle-agent release, refusal/restoration for running and untracked agents, HTTP same-origin/method/protocol-header/media-type/size/shape rules, tool/core consistency, bilingual dictionary key/placeholder parity, focus/ARIA/color static constraints, and nine result-classification regressions.
+Tests use only Node built-ins and synthetic sessions under OS temp directories; they never connect to a real DSH home. Coverage includes cascade deletion and shared-attachment retention, exclusive file aliases, derived cache cleanup, five busy refusals, ghost entries, `all`, aborting GC when survivors are unreadable, corrupt-log registry cleanup, traversal-shaped IDs, serialized duplicate deletion, owned idle-agent release, refusal/restoration for running and untracked agents, plus the DSH 0.4 `deleteSession()` delegation, descendant-only attachment reclamation, delegating a running archived session to the Host, refusing the current session to delete itself, stop-timeout skipping, corrupt-log scanning, and `all` batch semantics. HTTP same-origin/method/protocol-header/media-type/size/shape rules, tool/core consistency, bilingual dictionary key/placeholder parity, focus/ARIA/color static constraints, and nine result-classification regressions are also covered.
 
-Live acceptance on DSH `0.3.0-rc.5` dark desktop covered opening and dismissing the dialog, select-all and partial selection, `Esc` back/close, focus restoration, archived-only context-menu item, scoped single-session dialog, and a real delete of a synthetic idle archived fixture: green success, directory/checkpoint/registry removed, footer count updated live, original archived logs unchanged. Those acceptance fixtures were created at runtime and removed; none ship with the repository.
+The live acceptance record on DSH `0.3.0-rc.5` dark desktop covered opening and dismissing the dialog, select-all and partial selection, `Esc` back/close, focus restoration, archived-only context-menu item, scoped single-session dialog, and a real delete of a synthetic idle archived fixture: green success, directory/checkpoint/registry removed, footer count updated live, original archived logs unchanged. The DSH 0.4 path is covered by Host-double contract tests; live acceptance after loading must be run in the target profile.
 
 Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 

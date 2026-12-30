@@ -1,8 +1,26 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner@1.0.1`
-against DeepSeek Harness `0.3.0-rc.5`. It is intended for contributors, plugin
+This document describes the implementation shipped as `dsh-archive-cleaner@1.2.0`
+against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
+
+## DSH 0.4 execution model
+
+On DSH 0.4 the destructive sequence belongs to the Host. The plugin calls
+`workspaceRegistry.deleteSession(rootId)`; the registry computes the deletion
+set (root plus `parentSession` descendants from stored and live headers),
+dispatches `workspace/session-stop` for all members, waits up to
+`deleteReleaseTimeoutMs` for holders to release, takes each member's
+persistence write lock, removes history descendants-first, removes the gone
+members from the header index, workspace accounting, and archive/pin sets, and
+announces `workspace/session-deleted`. The plugin's remaining work on this
+path is read-only preflight (archive membership, title, storage size), a
+pre-deletion scan of attachment references across the deletion set, and
+best-effort post-deletion hygiene (projection-cache sweep, query cache
+invalidation, orphan attachment reclamation). Sections below that describe
+direct file removal, registry commits, and `AgentHandle` tracking document the
+DSH 0.3 fallback, selected only when `workspaceRegistry.deleteSession` is
+absent.
 
 ## 1. Design goals
 

@@ -6,13 +6,13 @@
 
 仓库地址：<https://github.com/luowen-669/dsh-archive-cleaner>
 
-`DSH 0.3.0-rc.5` · `Node.js ≥ 22.13` · `零运行时依赖` · `MIT`
+`DSH 0.4.0-rc.2` · `Node.js ≥ 22.13` · `零运行时依赖` · `MIT`
 
 ---
 
 DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记仍然留在磁盘。本插件为归档会话增加一条受保护的永久删除链路：侧栏批量清理、归档行右键单条清理，以及给智能体调用的 `archived_sessions` 工具。三个入口共用同一套 Host 核心，因此校验、清理范围、并发串行化和结果报告完全一致。
 
-> 永久删除没有撤销。插件只接受已经归档且当前可释放的会话；运行中的 Agent 始终拒绝。界面会在真正写入前显示红色确认页，默认焦点停在 **返回**。
+> 永久删除没有撤销。插件只接受已经归档的会话；在 DSH 0.4 上，仍在驻留或运行中的归档会话由宿主的删除流程先停止并释放其 Agent 再删除，正在执行本次请求的会话除外。界面会在真正写入前显示红色确认页，默认焦点停在 **返回**。
 
 ## 能做什么
 
@@ -21,13 +21,13 @@ DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记�
 - **给智能体使用**：`archived_sessions` 支持 `list`、指定 `sessionIds` 或 `all` 批量删除，返回面向模型的文本和机器可读的逐项摘要。
 - **一键更新**：侧栏底部“清理已归档”右侧的刷新图标会查询 GitHub 最新 Release；发现新版本时点一次「一键更新到 vX.Y.Z」，即从 GitHub 下载源码、校验包身份后替换已安装文件，并自动请求重载插件。
 - **一次删干净**：会话目录、投影缓存、持久化/查询热缓存、工作区登记、归档/置顶集合、仅被这些会话引用的托管附件，以及相应的派生图片缓存。
-- **该保留的坚决保留**：未归档会话、运行中的 Agent、与其他存活会话共享的附件、DSH 活跃存储之外的备份都不会被这次操作触碰。
+- **该保留的坚决保留**：未归档会话、与其他存活会话共享的附件、DSH 活跃存储之外的备份都不会被这次操作触碰。
 - **结果不说谎**：全部成功、仅清掉幽灵登记、部分失败、部分跳过、全部跳过、成功但有残留警告分别呈现；超时/断网标成“结果未知”，引导先重新读取列表，而不是把未收到响应当成确定失败。
 - **可无障碍操作**：语义化对话框与复选框、`aria-disabled` 加原因关联、常驻读屏播报区域、`aria-busy`、不确定进度条、危险色向主文字色混色以满足对比度，支持 `prefers-reduced-motion` 和明暗主题 token。
 
 ## 安装
 
-要求 DSH 桌面版 `0.3.0-rc.5`（Windows 已实机验证）及 Node.js `22.13+`。运行时只用 Node 内置模块，不需要安装任何 npm 依赖，也没有构建步骤。
+要求 DSH 桌面版 `0.4.0-rc.2` 及 Node.js `22.13+`。运行时只用 Node 内置模块，不需要安装任何 npm 依赖，也没有构建步骤。
 
 ### 从源码目录安装（已实机验证）
 
@@ -46,7 +46,7 @@ plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner
 
 成功时返回 `application: "applied"`、`enabled: true`。侧栏底部会出现 **清理已归档**，模型工具表会出现 `archived_sessions`。
 
-> **首次安装后重启一次 DSH。** 插件只释放自己在加载后观察到归属句柄的空闲 Agent；加载前就已驻留的旧 Agent 会被保守地标成“使用中”。重启让它们自然变冷后即可正常删除，之后不再需要为新建会话重启。
+> **DSH 0.4 不再需要为删除而重启。** 宿主的 `workspaceRegistry.deleteSession()` 会对整个删除集合派发 `workspace/session-stop`、等待占用者释放并取写锁；其下的旧版（0.3）手工路径仍保留“首次安装后重启一次”的限制。
 
 ### 从 GitHub Release 安装
 
@@ -121,26 +121,37 @@ curl --cookie "<your-dsh-session-cookie>" -X POST \
 {"action":"delete","all":true}
 ```
 
-`all` 与 `sessionIds` 互斥。非法 ID、未归档或运行中的目标逐项跳过，不影响同批其他目标；`all` 也不会强制删除使用中的会话。规范输出中的 `summary` 含 `deletedCount`、`failedCount`、`skippedCount`、`freedBytes`、`remainingArchived`、完整 `results` 与附件统计，同时返回便于模型阅读的纯文本。
+`all` 与 `sessionIds` 互斥。非法 ID、未归档或无法释放的目标逐项跳过，不影响同批其他目标；在 DSH 0.4 上，运行中的已归档目标由宿主先停止其 Agent 再删除，正在执行本次请求的会话始终跳过。规范输出中的 `summary` 含 `deletedCount`、`failedCount`、`skippedCount`、`freedBytes`、`remainingArchived`、完整 `results` 与附件统计，同时返回便于模型阅读的纯文本。
 
 ## 删除边界
 
 | 对象 | 行为 |
 |---|---|
-| `sessions/<project>/<session-id>/` | 递归删除会话目录 |
+| `sessions/<project>/<session-id>/` | DSH 0.4 由 `workspaceRegistry.deleteSession()` 递归删除（连同子代理与会话派生后代）；0.3 回退路径由插件删除 |
 | `sessions/<project>/` | 仅当为空时删除 |
 | 投影缓存 `storages/session_projcache/sessions/<id>.json*` | 通过缓存表的持久删除接口移除，并清扫 `.bak` 等兜底文件 |
 | JSONL 持久化热缓存 | 失效该 ID 的 `coldLogMemo`、`listedHeaders`、`migrationPreparations` |
 | `sessionQuery` 热观察缓存 | 失效观察缓存；若 SQLite 索引已打开，同时清除对应搜索记录 |
-| `workspaces[].sessionIds` | 通过工作区实体的 `detachSession(id)` 移除并持久化、广播 |
-| `archivedSessionIds`、`pinnedSessionIds` | 在登记表串行队列中提交新状态并广播归档帧 |
+| `workspaces[].sessionIds` | DSH 0.4 由注册表在删除后统一移除、持久化并广播 `workspace/session-deleted`；0.3 回退路径调用 `detachSession(id)` |
+| `archivedSessionIds`、`pinnedSessionIds` | DSH 0.4 由注册表在删除后统一从归档/置顶集合移除；0.3 回退路径自行提交新状态 |
 | 托管附件 | 仅回收“被删会话引用且不被任何存活会话引用”的规范对象、别名和空目录 |
 | 派生请求图片缓存 | 仅当本次确实删除了孤立附件时整体清空，下次模型请求自动重建 |
 | 空日志但仍在归档表里的幽灵条目 | 仍可清理登记并得到 `wasMissingOnDisk` 结果 |
-| 运行中 Agent、未归档、未落盘、写句柄/打开句柄占用 | 拒绝或跳过，不修改文件与登记 |
+| 运行中的已归档 Agent | DSH 0.4 由宿主的 `workspace/session-stop` 监听器停止并释放后删除；超时或仍被其他进程持有则整体拒绝，不修改文件与登记 |
+| 未归档、未落盘、写句柄/打开句柄占用 | 未归档逐项跳过；写锁冲突在 DSH 0.4 由宿主在任何写入前拒绝 |
+| 正在执行本次删除请求的会话 | 始终跳过 `session-live`，不中断当前 Agent |
 | DSH 活跃存储之外的备份/镜像/导出 | 不触碰 |
 
-### 已归档但仍在内存里的空闲 Agent
+### 已归档但仍在内存里的 Agent（DSH 0.4）
+
+DSH 0.4 在 `workspaceRegistry.deleteSession(id)` 内先对整个删除集合（根与会话派生的子代理/侧会话）派发 `workspace/session-stop`，最多等待 `deleteReleaseTimeoutMs`，然后为每个成员获取持久化写锁并删除存储历史，最后从工作区账户、归档/置顶集合和头索引中移除，并广播 `workspace/session-deleted`。插件的 Agent 与内置监听器负责响应停止请求并释放各自持有的句柄。
+
+- 运行中或空闲的已归档 Agent → 由宿主停止并释放后删除。
+- 停止超时或成员仍被其他进程持有 → 宿主在写入前拒绝，插件逐项报告 `session-busy`，文件与登记保持原样。
+- 正在执行本次请求的会话 → 插件在调用宿主前直接跳过 `session-live`。
+- 后端不支持删除（`capabilities().delete === false`）→ 跳过 `delete-unsupported`。
+
+### 已归档但仍在内存里的空闲 Agent（DSH 0.3 回退路径）
 
 DSH 归档刚结束的会话时只隐藏它，并不会自动销毁驻留的空闲 Agent，因此日志写句柄可能仍开着。Web 控制器调用 `ctx.agents.create/resume` 后只保留了 `handle.agent`，丢弃了所有者才有的 `handle.dispose`。
 
@@ -180,6 +191,11 @@ DSH 归档刚结束的会话时只隐藏它，并不会自动销毁驻留的空�
 | code | 含义 |
 |---|---|
 | `not-archived` / `invalid-id` | 不在归档集合 / 不符合 `session-<uuid>`，无事发生 |
+| `not-found` | DSH 0.4 宿主报告根会话已不存在 |
+| `session-busy` | DSH 0.4 宿主等待停止超时，或写锁仍被其他进程持有；未写入任何内容 |
+| `delete-unsupported` | 持久化后端报告不支持删除（`capabilities().delete === false`） |
+| `not-deletable` | 目标是仍被创建者拥有的子代理，只能随根会话删除 |
+| `delete-failed` | DSH 0.4 宿主在取得写锁后删除历史或更新登记失败；未删除的成员保留登记 |
 | `session-live` / `agent-live` | 会话或 Agent 仍驻留，且不是可释放的已跟踪空闲 Agent |
 | `pending-session` / `write-handle-open` / `handle-open` | 未落盘、写句柄或打开句柄未释放 |
 | `filesystem-delete-failed` | 文件系统拒绝删会话文件，登记保持原样可重试 |
@@ -223,10 +239,10 @@ curl --cookie "<your-dsh-session-cookie>" http://127.0.0.1:<port>/archive-cleane
 
 ## 兼容性
 
-- 实机基线：**Windows 桌面、DSH `0.3.0-rc.5`、暗色主题**。`package.json` 的 `engines.dsh` 为 `^0.3.0-rc.5`，`engines.node` 为 `>=22.13.0`。
-- 对 `KvTable.delete`、`domain/changed`、`AgentHandle.dispose` 等公开行为有直接依赖；对 rc.5 实例内部字段（`detachSession`、`setState/enqueueOperation`、JSONL 热缓存、SQLite `_deleteSession` 等）逐项做存在性探测，缺失时降级为跳过/警告/拒绝。
+- 兼容基线：**DSH `0.4.0-rc.2`**。`package.json` 的 `engines.dsh` 为 `^0.4.0-rc.2`，`engines.node` 为 `>=22.13.0`。上一代 0.3.0-rc.5 的实机基线保留在旧版本记录中。
+- DSH 0.4 主路径只依赖公开契约：`workspaceRegistry.deleteSession()`、`sessionPersistence.capabilities()/stat()`、`sessionQuery.listSessions()/readSession()/readTitle()`、`workspace/session-deleted`、`webServer.register()` 与 `tools.register()`。投影缓存清扫与查询热缓存失效仍是尽力而为的内部探测（`sessionProjectionCache.table`、`sessionQuery._observations/_db`），缺失时降级为警告，不影响宿主已完成的删除；0.3 的 `detachSession`、`setState/enqueueOperation`、`AgentHandle.dispose` 只存在于回退路径。
 - 未在 macOS/Linux 的 DSH 桌面上实机运行；纯核心、Host 替身与 Client 契约测试在 CI 的 Linux/Windows 上覆盖 Node 22/24。浅色主题未逐屏截图，但 CSS 以语义 token 与 `color-mix()` 表达，不包含固定调色板（原创图标除外）。
-- DSH 升级后先跑 `npm run check`，再在实际安装的 profile 中观察 `/archive-cleaner/diagnostics`、确认空闲 Agent 仍能安全释放、附件回收仍正确。不要在没有回归验证的新 DSH 版本上直接对重要归档执行批量删除。
+- DSH 升级后先跑 `npm run check`，再在实际安装的 profile 中观察 `/archive-cleaner/diagnostics`，并用一个临时归档会话验证宿主删除流程、停止监听器与附件回收。不要在没有回归验证的新 DSH 版本上直接对重要归档执行批量删除。
 
 ## 开发与测试
 
@@ -240,13 +256,13 @@ npm run check
 |---|---|
 | `npm run check:syntax` | 用 Node 解析 Host、核心与 Client 三个入口 |
 | `npm run check:manifest` | 发布清单审计：包元数据、导出路径、社区文件、本地 Markdown 链接、LF、隐私路径残留 |
-| `npm test` | 31 个测试：核心 13、更新器 6、Host 6、Client 契约与结果分类 6 |
+| `npm test` | 37 个测试：核心 13、更新器 6、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 6 |
 | `npm run check` | 以上全部 |
 | `npm pack --dry-run` | 检查最终发布包内容，不写入 registry |
 
-测试只使用 Node 内置模块和操作系统临时目录里的合成会话，不连接真实 `.dsh`。覆盖范围包括级联删除与共享附件保留、独占文件别名回收、派生缓存清理、五种占用拒绝、幽灵条目、批量 `all`、存活会话不可读时放弃附件回收、损坏日志清理、路径穿越防御、并发重复删除串行、空闲 Agent 经句柄释放、运行中/未跟踪 Agent 拒绝与包装恢复、HTTP 同源/方法/协议头/媒体类型/大小/形状、工具调用与核心一致性、双语字典键与占位符、焦点/ARIA/颜色静态约束，以及九类结果分类回归。
+测试只使用 Node 内置模块和操作系统临时目录里的合成会话，不连接真实 `.dsh`。覆盖范围包括级联删除与共享附件保留、独占文件别名回收、派生缓存清理、五种占用拒绝、幽灵条目、批量 `all`、存活会话不可读时放弃附件回收、损坏日志清理、路径穿越防御、并发重复删除串行、空闲 Agent 经句柄释放、运行中/未跟踪 Agent 拒绝与包装恢复，以及 DSH 0.4 的 `deleteSession()` 委托、子代理后代回收、运行中归档会话委托宿主停止、当前会话自删拒绝、停止超时跳过、损坏日志与 `all` 批量语义；另外覆盖 HTTP 同源/方法/协议头/媒体类型/大小/形状、工具调用与核心一致性、双语字典键与占位符、焦点/ARIA/颜色静态约束，以及九类结果分类回归。
 
-实机验收（DSH `0.3.0-rc.5`，暗色）：
+实机验收记录（DSH `0.3.0-rc.5`，暗色；DSH 0.4 路径由 Host 替身契约测试覆盖，加载后的实机验收需在目标 profile 中执行）：
 
 - 打开、全选、取消全选、单行切换、`Esc` 返回列表/关闭、焦点归还脚部按钮。
 - 已归档行菜单显示红色入口，未归档行不显示；单行弹窗只包含该会话。
