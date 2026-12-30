@@ -8,6 +8,20 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.4.2] - 2026-12-30
+
+### Added
+
+- When **Check for updates / Check again** on the plugin detail page finds a
+  newer release, the updater card now opens a modal confirmation dialog that
+  shows the installed version, the target version, and the release notes.
+  **Update now** starts the standalone updater; **Not now** or `Escape` closes
+  the dialog and leaves the "available" badge and run button on the card.
+  The card's own run button also starts the updater without another prompt.
+- The plugin's locale description (shown in the Plugins page header) now
+  describes this in-page flow instead of printing a command-line instruction.
+  Version and diagnostics report `1.4.2`; test count stays 45.
+
 ## [1.4.1] - 2026-12-30
 
 ### Added
@@ -343,7 +357,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.2
 [1.4.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.1
 [1.4.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.0
 [1.3.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.3

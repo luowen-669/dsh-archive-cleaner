@@ -66,7 +66,7 @@ The Host reloads and the Client receives new code over HMR. The owning-handle ma
 
 ### Updating the plugin (standalone updater)
 
-The standalone updater is the only update path. It does not need DSH to be running or the plugin to be enabled. When the plugin is loaded, **Settings → Plugins → dsh-archive-cleaner** shows a **Plugin update (standalone updater)** card: clicking **Check for updates** or **Run standalone updater to vX** makes the Host start a child process running the same `scripts/update-standalone.mjs --json` (with `--check` for checks) through `POST /archive-cleaner/standalone-update` and display its JSON result; the plugin itself does not download, validate, or replace anything. When the plugin cannot load the card is absent; use the entries below directly:
+The standalone updater is the only update path. It does not need DSH to be running or the plugin to be enabled. When the plugin is loaded, **Settings → Plugins → dsh-archive-cleaner** shows a **Plugin update (standalone updater)** card: clicking **Check for updates / Check again** makes the Host start a child process running `scripts/update-standalone.mjs --json --check` through `POST /archive-cleaner/standalone-update`. When a newer release is found, a confirmation dialog opens with the installed version, target version, and release notes; **Update now** runs the update through the same route, while **Not now** closes the dialog and leaves the "available" badge and run button on the card. The plugin itself does not download, validate, or replace anything. When the plugin cannot load the card is absent; use the entries below directly:
 
 **Windows (double-click):** run `Update-ArchiveCleaner.cmd` in the installation or source directory.
 

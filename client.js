@@ -114,6 +114,11 @@ window.__ModuleLoader__.load({
         'detail.latest': '最新版本 v{latest}',
         'detail.available': '可更新到 v{latest}',
         'detail.upToDate': '已是最新',
+        'detail.confirmTitle': '发现新版本 v{latest}',
+        'detail.confirmBody': '当前版本 v{current}。是否现在运行独立更新器更新到 v{latest}？更新期间请保持 DSH 开启。',
+        'detail.notes': '发布说明',
+        'detail.cancel': '暂不更新',
+        'detail.confirmUpdate': '立即更新',
         'detail.check': '检查更新',
         'detail.checking': '检查中…',
         'detail.recheck': '重新检查',
@@ -125,7 +130,7 @@ window.__ModuleLoader__.load({
         'detail.retry': '重试',
         'detail.checkedAt': '最近检查：{time}',
         'detail.log': '更新器输出',
-        'detail.hint': '也可以在插件目录直接运行 Update-ArchiveCleaner.cmd（Windows）或 node scripts/update-standalone.mjs。',
+        'detail.hint': '独立更新器也可在插件目录直接运行：Update-ArchiveCleaner.cmd（Windows）或 node scripts/update-standalone.mjs。',
       },
       en: {
         'footer.label': 'Clean archived',
@@ -232,6 +237,11 @@ window.__ModuleLoader__.load({
         'detail.latest': 'Latest v{latest}',
         'detail.available': 'v{latest} available',
         'detail.upToDate': 'Up to date',
+        'detail.confirmTitle': 'New version v{latest} available',
+        'detail.confirmBody': 'You have v{current}. Run the standalone updater now to update to v{latest}? Keep DSH open while it runs.',
+        'detail.notes': 'Release notes',
+        'detail.cancel': 'Not now',
+        'detail.confirmUpdate': 'Update now',
         'detail.check': 'Check for updates',
         'detail.checking': 'Checking…',
         'detail.recheck': 'Check again',
@@ -243,7 +253,7 @@ window.__ModuleLoader__.load({
         'detail.retry': 'Retry',
         'detail.checkedAt': 'Last checked: {time}',
         'detail.log': 'Updater output',
-        'detail.hint': 'You can also run Update-ArchiveCleaner.cmd (Windows) or node scripts/update-standalone.mjs directly from the plugin directory.',
+        'detail.hint': 'The standalone updater can also be run directly from the plugin directory: Update-ArchiveCleaner.cmd (Windows) or node scripts/update-standalone.mjs.',
       },
     }
 
@@ -551,6 +561,16 @@ const CSS = `
 .dsh-ac-detailState.is-error { color: var(--dsh-ac-detail-error); }
 .dsh-ac-detailLog { flex-basis: 100%; margin: 2px 0 0; padding: 8px 10px; max-height: 120px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); font-size: 11px; line-height: 16px; }
 .dsh-ac-detailHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.dsh-ac-updOverlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.dsh-ac-updMask { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.48); }
+.dsh-ac-updDialog { position: relative; width: min(440px, 100%); max-height: 80vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 14px; border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4); outline: none; }
+.dsh-ac-updTitle { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
+.dsh-ac-updBody { margin: 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary); }
+.dsh-ac-updNotes { margin: 0; padding: 10px 12px; max-height: 200px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1); font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-ac-updActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+.dsh-ac-updBtn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l1); background: transparent; color: var(--dsw-alias-label-primary); font-size: 13px; cursor: pointer; }
+.dsh-ac-updBtn.is-primary { border-color: transparent; background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); font-weight: 500; }
+.dsh-ac-updBtn.is-primary:hover { background: var(--dsw-alias-button-primary-hover); }
 `
 
     function Svg({ size = 16, children }) {
@@ -981,6 +1001,7 @@ const CSS = `
           const installedVersion = typeof pkg?.version === 'string' ? pkg.version : ''
           const [state, setState] = useState({ phase: 'idle', info: null, result: null, error: null, log: '', checkedAt: null })
           const run = useRef(0)
+          const confirmRef = useRef(null)
 
           const callUpdater = useCallback(async (check) => {
             if (!isOurs) return
@@ -1014,7 +1035,7 @@ const CSS = `
             }
             if (check) {
               setState({
-                phase: payload.updateAvailable === true ? 'available' : 'current', info: payload, result: null,
+                phase: payload.updateAvailable === true ? 'confirm' : 'current', info: payload, result: null,
                 error: null, log: '', checkedAt,
               })
             } else if (payload.updated === true) {
@@ -1034,16 +1055,22 @@ const CSS = `
 
           useEffect(() => () => { run.current += 1 }, [])
 
+          useEffect(() => {
+            if (state.phase === 'confirm' && confirmRef.current !== null) {
+              try { confirmRef.current.focus() } catch { /* not focusable yet */ }
+            }
+          }, [state.phase])
+
           if (!isOurs) return null
 
           const info = state.info ?? {}
           const result = state.result ?? {}
           const latest = info.latestVersion
           const current = installedVersion || info.currentVersion || ''
-          const busy = state.phase === 'checking' || state.phase === 'updating'
+          const busy = state.phase === 'checking' || state.phase === 'updating' || state.phase === 'confirm'
           const linkLabel = state.phase === 'checking'
             ? t('detail.checking')
-            : state.phase === 'available' || state.phase === 'current' || state.phase === 'error'
+            : state.phase === 'available' || state.phase === 'confirm' || state.phase === 'current' || state.phase === 'error'
               ? t('detail.recheck')
               : t('detail.check')
 
@@ -1065,7 +1092,7 @@ const CSS = `
             }, linkLabel)),
           h('div', { className: 'dsh-ac-detailVersions' },
             h('span', { className: 'dsh-ac-detailVersion' }, t('detail.current', { version: current === '' ? '—' : current })),
-            state.phase === 'available' ? h('span', { className: 'dsh-ac-detailBadge' }, t('detail.available', { latest })) : null,
+            state.phase === 'available' || state.phase === 'confirm' ? h('span', { className: 'dsh-ac-detailBadge' }, t('detail.available', { latest })) : null,
             state.phase === 'current' ? h('span', { className: 'dsh-ac-detailBadge is-ok' }, t('detail.upToDate')) : null,
             state.checkedAt ? h('span', { className: 'dsh-ac-detailChecked' }, t('detail.checkedAt', { time: state.checkedAt })) : null),
           state.phase === 'available' ? h('div', { className: 'dsh-ac-detailRow' },
@@ -1090,7 +1117,39 @@ const CSS = `
               onClick: () => void callUpdater(!(state.info?.updateAvailable === true)),
             }, t('detail.retry')),
             state.log ? h('pre', { className: 'dsh-ac-detailLog', 'aria-label': t('detail.log') }, state.log.slice(-2000)) : null) : null,
-          h('p', { className: 'dsh-ac-detailHint' }, t('detail.hint')))
+          h('p', { className: 'dsh-ac-detailHint' }, t('detail.hint')),
+          state.phase === 'confirm' ? h('div', { className: 'dsh-ac-updOverlay' },
+            h('div', { className: 'dsh-ac-updMask', 'aria-hidden': 'true' }),
+            h('div', {
+              ref: confirmRef,
+              className: 'dsh-ac-updDialog',
+              role: 'dialog',
+              'aria-modal': 'true',
+              'aria-labelledby': 'dsh-ac-upd-title',
+              tabIndex: -1,
+              onKeyDown: (event) => {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setState((prev) => ({ ...prev, phase: 'available' }))
+                }
+              },
+            },
+            h('h3', { id: 'dsh-ac-upd-title', className: 'dsh-ac-updTitle' }, t('detail.confirmTitle', { latest })),
+            h('p', { className: 'dsh-ac-updBody' }, t('detail.confirmBody', { current: current === '' ? '—' : current, latest })),
+            info.notes ? h('pre', { className: 'dsh-ac-updNotes', 'aria-label': t('detail.notes') }, String(info.notes).slice(0, 4000)) : null,
+            h('div', { className: 'dsh-ac-updActions' },
+              h('button', {
+                type: 'button',
+                className: 'dsh-ac-updBtn',
+                onClick: () => setState((prev) => ({ ...prev, phase: 'available' })),
+              }, t('detail.cancel')),
+              h('button', {
+                type: 'button',
+                className: 'dsh-ac-updBtn is-primary',
+                'data-ac-upd-confirm': '',
+                onClick: () => void callUpdater(false),
+              }, t('detail.confirmUpdate'))))) : null)
         }
 
         function Footer({ wide = true, useWorkspaces }) {

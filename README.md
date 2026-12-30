@@ -64,7 +64,7 @@ Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent �
 
 ### 更新插件（独立更新器）
 
-更新只保留独立更新器这一条路径，不依赖 DSH 启动或插件被启用。插件加载时，**设置 → 插件 → dsh-archive-cleaner** 详情页底部会显示「插件更新（独立更新器）」卡片：点击 **检查更新** 或 **运行独立更新器更新到 vX** 后，Host 通过 `POST /archive-cleaner/standalone-update` 启动子进程运行同一个 `scripts/update-standalone.mjs --json`（检查时附加 `--check`），把它的 JSON 结果显示出来；插件自身不做下载、校验或替换。插件无法加载时卡片不显示，直接使用下面的入口：
+更新只保留独立更新器这一条路径，不依赖 DSH 启动或插件被启用。插件加载时，**设置 → 插件 → dsh-archive-cleaner** 详情页底部会显示「插件更新（独立更新器）」卡片：点击 **检查更新 / 重新检查** 后，Host 通过 `POST /archive-cleaner/standalone-update` 启动子进程运行 `scripts/update-standalone.mjs --json --check`；发现新版本时会自动弹出确认框，显示当前版本、目标版本与发布说明，点 **立即更新** 后 Host 才通过同一接口运行更新，点 **暂不更新** 则关闭弹窗并在卡片保留「可更新到 vX」和运行按钮。插件自身不做下载、校验或替换。插件无法加载时卡片不显示，直接使用下面的入口：
 
 **Windows（双击）**：运行安装目录（或源码目录）里的 `Update-ArchiveCleaner.cmd`。
 
