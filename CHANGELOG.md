@@ -8,6 +8,24 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.4.1] - 2026-12-30
+
+### Added
+
+- Restored a visible entry point for the standalone updater without bringing
+  back the in-plugin updater: the bundle detail page in **Settings → Plugins →
+  dsh-archive-cleaner** contributes a `plugins.detail.section` card
+  (`dsh-archive-cleaner-updater`, order 80). Its **Check for updates** and
+  **Run standalone updater** actions call `POST /archive-cleaner/standalone-update`,
+  which starts `scripts/update-standalone.mjs --dir <plugin dir> --json`
+  (with `--check` for checks) as a child process and returns its JSON result,
+  exit code, and log. The plugin contains no update logic, GitHub client, or
+  file replacement for updates; it only launches the same script that the
+  folder-level cmd/ps1/CLI entry runs. One run at a time in the Host (409)
+  plus the CLI's cross-process lock.
+- New Host validation test for the launcher route; test count is now 45
+  (Host 7). Version and diagnostics report `1.4.1`.
+
 ## [1.4.0] - 2026-12-30
 
 ### Removed
@@ -325,7 +343,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.1
 [1.4.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.0
 [1.3.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.3
 [1.3.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.2

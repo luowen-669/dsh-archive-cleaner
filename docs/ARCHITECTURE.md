@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner@1.4.0`
+This document describes the implementation shipped as `dsh-archive-cleaner@1.4.1`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -402,6 +402,13 @@ and the only component that writes plugin files other than the session
 cleaner; `scripts/update-standalone.mjs`, `Update-ArchiveCleaner.ps1`, and
 `Update-ArchiveCleaner.cmd` run it outside DSH, so no plugin code or Host route
 is involved and the plugin does not need to be enabled or loadable.
+
+For convenience while the plugin is loaded, its detail page contributes one
+card that only launches this script: `POST /archive-cleaner/standalone-update`
+starts `scripts/update-standalone.mjs --dir <plugin dir> --json` (with
+`--check` when requested) as a child process and returns its JSON output. The
+Host plugin contains no GitHub client, archive extraction, validation, or file
+replacement for updates; those exist only in the standalone updater.
 
 `check()` asks the GitHub Releases API for the fixed repository
 `luowen-669/dsh-archive-cleaner` and caches the answer in memory for two

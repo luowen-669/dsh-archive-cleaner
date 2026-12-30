@@ -23,7 +23,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Batch cleanup:** the sidebar footer shows **Clean archived** with a live archived count. The dialog lists title, short ID, update time, log size, and availability. It supports select-all, clear-selection, per-row toggles, a keyboard focus trap, `Esc` to go back or close, and focus restoration.
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
-- **Standalone updater (the only update path):** the installation ships `Update-ArchiveCleaner.cmd` / `Update-ArchiveCleaner.ps1` / `scripts/update-standalone.mjs`, which checks the latest GitHub release and downloads, verifies, backs up, and replaces the installed files without DSH running or the plugin enabled. The plugin UI and Host routes have no update entry.
+- **Standalone updater (the only update path):** the installation ships `Update-ArchiveCleaner.cmd` / `Update-ArchiveCleaner.ps1` / `scripts/update-standalone.mjs`, which checks the latest GitHub release and downloads, verifies, backs up, and replaces the installed files without DSH running or the plugin enabled. When the plugin is loaded, a **Plugin update (standalone updater)** card at the bottom of **Settings → Plugins → dsh-archive-cleaner** provides a run entry: it only launches the same script in a separate process, and no check, download, or replace logic lives inside the plugin. When the plugin cannot load that card is absent; use the cmd / ps1 / CLI directly.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
@@ -66,7 +66,7 @@ The Host reloads and the Client receives new code over HMR. The owning-handle ma
 
 ### Updating the plugin (standalone updater)
 
-The standalone updater is the only update path. It does not need DSH to be running or the plugin to be enabled, and the plugin UI and Host routes no longer contain update entries. It performs check, download, validation, backup, and replace directly:
+The standalone updater is the only update path. It does not need DSH to be running or the plugin to be enabled. When the plugin is loaded, **Settings → Plugins → dsh-archive-cleaner** shows a **Plugin update (standalone updater)** card: clicking **Check for updates** or **Run standalone updater to vX** makes the Host start a child process running the same `scripts/update-standalone.mjs --json` (with `--check` for checks) through `POST /archive-cleaner/standalone-update` and display its JSON result; the plugin itself does not download, validate, or replace anything. When the plugin cannot load the card is absent; use the entries below directly:
 
 **Windows (double-click):** run `Update-ArchiveCleaner.cmd` in the installation or source directory.
 
@@ -219,13 +219,14 @@ Unknown inspection failures are shown as “Cannot inspect” with the real reas
 
 ## HTTP routes
 
-Three routes live on DSH `webServer`, are removed when the plugin unloads, and remain behind the host's session authentication. The deletion route additionally requires same-origin browser metadata and a custom protocol header.
+Four routes live on DSH `webServer`, are removed when the plugin unloads, and remain behind the host's session authentication. The deletion and standalone-updater routes additionally require same-origin browser metadata and a custom protocol header.
 
 | Method and path | Purpose / constraints |
 |---|---|
 | `GET /archive-cleaner/state` | Returns `{ok,version,count,items,deleting}`; no local paths or session bodies |
 | `POST /archive-cleaner/delete` | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body ≤ 64 KiB; `{"ids":[...]}` or `{"all":true}` |
 | `GET /archive-cleaner/diagnostics` | Service shape, counts, and handle-tracker status only; no titles, IDs, or content |
+| `POST /archive-cleaner/standalone-update` | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body `{}` (run update) or `{"check":true}` (check only); runs `scripts/update-standalone.mjs --dir <plugin dir> --json` in a child process and returns its JSON with `exitCode` and `log`; one run at a time (409 `update-in-progress`) |
 
 `Sec-Fetch-Site: cross-site` is refused; `Origin: null` is refused; a present `Origin` must match `Host`. Rejections include `400 missing-protocol-header`, `400 invalid-json`, `400 invalid-request`, `403 forbidden`, `405` with `Allow`, `413 body-too-large`, and `415 unsupported-media-type`. Exceptions become JSON errors. Desktop users never need to call these routes manually; they exist for the Client, maintainers, and upgrade diagnostics.
 
@@ -248,7 +249,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 44 tests: core 13, updater 7, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3 |
+| `npm test` | 45 tests: core 13, updater 7, Host 7, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 

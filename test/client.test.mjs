@@ -65,6 +65,7 @@ test('client bundle id, exports, and slot registrations match the package', () =
     ['sidebar.footer.action', 'dsh-archive-cleaner', 20],
     ['shell.overlay', 'dsh-archive-cleaner-dialog', 900],
     ['sidebar.workspaces.session.menu.item', 'dsh-archive-cleaner-delete', 650],
+    ['plugins.detail.section', 'dsh-archive-cleaner-updater', 80],
   ])
   for (const { component } of registrations) assert.equal(typeof component, 'function')
 })

@@ -3,7 +3,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useEffect, useRef, useSyncExternalStore } = React
+    const { useCallback, useEffect, useRef, useState, useSyncExternalStore } = React
     const NS = 'archiveCleaner'
     const PROTOCOL_HEADER = 'x-dsh-archive-cleaner'
     const EMPTY_IDS = Object.freeze([])
@@ -108,6 +108,24 @@ window.__ModuleLoader__.load({
         'error.timeout': '请求超时，请检查 DSH 是否仍在运行。',
         'error.network': '无法连接到 DSH 服务，请确认窗口仍在运行。',
         'error.generic': '操作失败：{message}',
+        'detail.title': '插件更新（独立更新器）',
+        'detail.subtitle': '由独立进程运行 update-standalone.mjs 检查 GitHub 并更新插件文件。',
+        'detail.current': '当前版本 v{version}',
+        'detail.latest': '最新版本 v{latest}',
+        'detail.available': '可更新到 v{latest}',
+        'detail.upToDate': '已是最新',
+        'detail.check': '检查更新',
+        'detail.checking': '检查中…',
+        'detail.recheck': '重新检查',
+        'detail.updateTo': '运行独立更新器更新到 v{latest}',
+        'detail.updating': '独立更新器正在运行，请稍候…',
+        'detail.done': '独立更新器已完成：v{from} → v{to}。',
+        'detail.doneRestart': '请重启或重载 DSH 以加载新版本。',
+        'detail.failed': '独立更新器失败：{message}',
+        'detail.retry': '重试',
+        'detail.checkedAt': '最近检查：{time}',
+        'detail.log': '更新器输出',
+        'detail.hint': '也可以在插件目录直接运行 Update-ArchiveCleaner.cmd（Windows）或 node scripts/update-standalone.mjs。',
       },
       en: {
         'footer.label': 'Clean archived',
@@ -208,6 +226,24 @@ window.__ModuleLoader__.load({
         'error.timeout': 'The request timed out. Check that DSH is still running.',
         'error.network': 'Could not reach the DSH host. Check that the window is still running.',
         'error.generic': 'Operation failed: {message}',
+        'detail.title': 'Plugin update (standalone updater)',
+        'detail.subtitle': 'Runs update-standalone.mjs in a separate process to check GitHub and update the plugin files.',
+        'detail.current': 'Installed v{version}',
+        'detail.latest': 'Latest v{latest}',
+        'detail.available': 'v{latest} available',
+        'detail.upToDate': 'Up to date',
+        'detail.check': 'Check for updates',
+        'detail.checking': 'Checking…',
+        'detail.recheck': 'Check again',
+        'detail.updateTo': 'Run standalone updater to v{latest}',
+        'detail.updating': 'The standalone updater is running…',
+        'detail.done': 'Standalone updater finished: v{from} → v{to}.',
+        'detail.doneRestart': 'Restart or reload DSH to load the new version.',
+        'detail.failed': 'Standalone updater failed: {message}',
+        'detail.retry': 'Retry',
+        'detail.checkedAt': 'Last checked: {time}',
+        'detail.log': 'Updater output',
+        'detail.hint': 'You can also run Update-ArchiveCleaner.cmd (Windows) or node scripts/update-standalone.mjs directly from the plugin directory.',
       },
     }
 
@@ -485,6 +521,36 @@ const CSS = `
   .dsh-ac-mask, .dsh-ac-dialog, .dsh-ac-spinner, .dsh-ac-progress::after { animation: none; }
   .dsh-ac-progress::after { width: 100%; opacity: 0.5; }
 }
+`
+
+    const DETAIL_CSS = `
+.dsh-ac-detail {
+  --dsh-ac-detail-ok: color-mix(in srgb, var(--dsw-alias-state-success-primary) 72%, var(--dsw-alias-label-primary));
+  --dsh-ac-detail-error: color-mix(in srgb, var(--dsw-alias-state-error-primary) 74%, var(--dsw-alias-label-primary));
+  display: flex; flex-direction: column; gap: 10px;
+  margin: 12px 0 0; padding: 16px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  font-size: 13px; line-height: 20px;
+}
+.dsh-ac-detailHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dsh-ac-detailTitle { margin: 0; font-size: 14px; font-weight: 600; }
+.dsh-ac-detailSub { margin: 2px 0 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+.dsh-ac-detailVersions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dsh-ac-detailVersion { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.dsh-ac-detailBadge { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-ac-detailBadge.is-ok { color: var(--dsh-ac-detail-ok); }
+.dsh-ac-detailChecked { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.dsh-ac-detailRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dsh-ac-detailBtn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); font-size: 13px; font-weight: 500; cursor: pointer; }
+.dsh-ac-detailBtn:hover { background: var(--dsw-alias-button-primary-hover); }
+.dsh-ac-detailLink { flex: none; padding: 2px 0; border: 0; background: transparent; color: var(--dsw-alias-brand-primary); font-size: 12px; cursor: pointer; }
+.dsh-ac-detailLink:disabled, .dsh-ac-detailBtn:disabled { opacity: 0.55; cursor: default; }
+.dsh-ac-detailState { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.dsh-ac-detailState.is-ok { color: var(--dsh-ac-detail-ok); }
+.dsh-ac-detailState.is-error { color: var(--dsh-ac-detail-error); }
+.dsh-ac-detailLog { flex-basis: 100%; margin: 2px 0 0; padding: 8px 10px; max-height: 120px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--dsw-alias-bg-layer-2); font-size: 11px; line-height: 16px; }
+.dsh-ac-detailHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 `
 
     function Svg({ size = 16, children }) {
@@ -901,6 +967,131 @@ const CSS = `
         }
 
         const store = createStore(api, t)
+
+        /**
+         * Entry point for the standalone updater on the bundle's own Plugins
+         * detail page. Every check and update action launches the
+         * scripts/update-standalone.mjs child process through the Host; no
+         * update logic runs inside the plugin.
+         */
+        function UpdaterSection({ subject }) {
+          useLocale()
+          const pkg = subject !== null && subject !== undefined && subject.kind === 'bundle' ? subject.pkg : undefined
+          const isOurs = pkg !== undefined && pkg.name === 'dsh-archive-cleaner'
+          const installedVersion = typeof pkg?.version === 'string' ? pkg.version : ''
+          const [state, setState] = useState({ phase: 'idle', info: null, result: null, error: null, log: '', checkedAt: null })
+          const run = useRef(0)
+
+          const callUpdater = useCallback(async (check) => {
+            if (!isOurs) return
+            const mine = ++run.current
+            setState((prev) => ({ ...prev, phase: check ? 'checking' : 'updating', result: null, error: null, log: '' }))
+            let payload
+            try {
+              payload = await api('/archive-cleaner/standalone-update', {
+                method: 'POST',
+                timeoutMs: 330000,
+                headers: { 'content-type': 'application/json', [PROTOCOL_HEADER]: '1' },
+                body: JSON.stringify(check ? { check: true } : {}),
+              })
+            } catch (error) {
+              if (mine !== run.current) return
+              const message = error && error.code === 'timeout' ? t('error.timeout')
+                : error && error.code === 'network' ? t('error.network')
+                  : t('error.generic', { message: error instanceof Error ? error.message : String(error) })
+              setState((prev) => ({ ...prev, phase: 'error', result: null, error: message, log: '', checkedAt: new Date().toLocaleTimeString([], { hour12: false }) }))
+              return
+            }
+            if (mine !== run.current) return
+            const checkedAt = new Date().toLocaleTimeString([], { hour12: false })
+            if (payload?.ok !== true) {
+              const message = typeof payload?.message === 'string' && payload.message !== '' ? payload.message : String(payload?.error ?? 'updater-failed')
+              setState((prev) => ({
+                ...prev, phase: 'error', result: null, error: message,
+                log: typeof payload?.log === 'string' ? payload.log : '', checkedAt,
+              }))
+              return
+            }
+            if (check) {
+              setState({
+                phase: payload.updateAvailable === true ? 'available' : 'current', info: payload, result: null,
+                error: null, log: '', checkedAt,
+              })
+            } else if (payload.updated === true) {
+              setState({ phase: 'done', info: null, result: payload, error: null, log: '', checkedAt })
+            } else {
+              setState({
+                phase: 'current',
+                info: { currentVersion: installedVersion, latestVersion: payload.latestVersion ?? payload.currentVersion ?? installedVersion, updateAvailable: false },
+                result: payload, error: null, log: '', checkedAt,
+              })
+            }
+          }, [isOurs, installedVersion, t])
+
+          useEffect(() => {
+            if (isOurs) void callUpdater(true)
+          }, [isOurs, installedVersion])
+
+          useEffect(() => () => { run.current += 1 }, [])
+
+          if (!isOurs) return null
+
+          const info = state.info ?? {}
+          const result = state.result ?? {}
+          const latest = info.latestVersion
+          const current = installedVersion || info.currentVersion || ''
+          const busy = state.phase === 'checking' || state.phase === 'updating'
+          const linkLabel = state.phase === 'checking'
+            ? t('detail.checking')
+            : state.phase === 'available' || state.phase === 'current' || state.phase === 'error'
+              ? t('detail.recheck')
+              : t('detail.check')
+
+          return h('section', {
+            className: 'dsh-ac-detail',
+            'data-dsh-archive-cleaner': 'detail-updater',
+            'aria-label': t('detail.title'),
+          },
+          h('style', { 'data-dsh-archive-cleaner-style': 'detail' }, DETAIL_CSS),
+          h('div', { className: 'dsh-ac-detailHead' },
+            h('div', null,
+              h('h3', { className: 'dsh-ac-detailTitle' }, t('detail.title')),
+              h('p', { className: 'dsh-ac-detailSub' }, t('detail.subtitle'))),
+            h('button', {
+              type: 'button',
+              className: 'dsh-ac-detailLink',
+              disabled: busy,
+              onClick: () => void callUpdater(true),
+            }, linkLabel)),
+          h('div', { className: 'dsh-ac-detailVersions' },
+            h('span', { className: 'dsh-ac-detailVersion' }, t('detail.current', { version: current === '' ? '—' : current })),
+            state.phase === 'available' ? h('span', { className: 'dsh-ac-detailBadge' }, t('detail.available', { latest })) : null,
+            state.phase === 'current' ? h('span', { className: 'dsh-ac-detailBadge is-ok' }, t('detail.upToDate')) : null,
+            state.checkedAt ? h('span', { className: 'dsh-ac-detailChecked' }, t('detail.checkedAt', { time: state.checkedAt })) : null),
+          state.phase === 'available' ? h('div', { className: 'dsh-ac-detailRow' },
+            h('button', {
+              type: 'button',
+              className: 'dsh-ac-detailBtn',
+              'data-ac-detail-run': '',
+              onClick: () => void callUpdater(false),
+            }, t('detail.updateTo', { latest }))) : null,
+          state.phase === 'updating' ? h('div', { className: 'dsh-ac-detailState', role: 'status' },
+            h('span', { className: 'dsh-ac-spinner' }),
+            h('span', null, t('detail.updating'))) : null,
+          state.phase === 'done' ? h('div', { className: 'dsh-ac-detailState is-ok', role: 'status' },
+            h(CheckCircleIcon, { size: 18 }),
+            h('span', null, `${t('detail.done', { from: result.fromVersion ?? '', to: result.toVersion ?? '' })} ${t('detail.doneRestart')}`)) : null,
+          state.phase === 'error' ? h('div', { className: 'dsh-ac-detailState is-error', role: 'alert' },
+            h(XCircleIcon, { size: 18 }),
+            h('span', null, t('detail.failed', { message: state.error ?? '' })),
+            h('button', {
+              type: 'button',
+              className: 'dsh-ac-detailLink',
+              onClick: () => void callUpdater(!(state.info?.updateAvailable === true)),
+            }, t('detail.retry')),
+            state.log ? h('pre', { className: 'dsh-ac-detailLog', 'aria-label': t('detail.log') }, state.log.slice(-2000)) : null) : null,
+          h('p', { className: 'dsh-ac-detailHint' }, t('detail.hint')))
+        }
 
         function Footer({ wide = true, useWorkspaces }) {
           useLocale()
@@ -1322,6 +1513,12 @@ const CSS = `
           id: 'dsh-archive-cleaner-delete',
           order: 650,
         }, MenuDelete))
+
+        ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
+          name: 'plugins.detail.section',
+          id: 'dsh-archive-cleaner-updater',
+          order: 80,
+        }, UpdaterSection))
       },
       _internals: { outcomeOf, resultSummary, titleKeyOfOutcome, attachmentSkippedText },
     }
