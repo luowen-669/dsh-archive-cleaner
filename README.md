@@ -68,6 +68,8 @@ Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent �
 
 主入口在 **设置 → 插件 → dsh-archive-cleaner** 详情页底部的「插件更新」卡片：打开页面即自动检查，发现新版本后直接点击 **一键更新到 vX.Y.Z**。侧栏底部 **清理已归档** 右侧的刷新图标保留为快捷入口，打开同一个更新对话框。
 
+卡片里的 **重新检查** 会带 `force=1` 强制请求 GitHub，绕过 2 分钟的检查缓存；每次检查完成后卡片显示「最近检查：HH:MM:SS」，因此点击一定有可见反馈。
+
 1. 点击侧栏底部 **清理已归档** 右侧的刷新图标，插件会请求 GitHub Releases API 检查最新正式版。
 2. 已是新版时对话框显示「已是最新版本 vX.Y.Z」；有新版本时显示版本号与发布说明，并给出 **一键更新到 vX.Y.Z** 按钮。
 3. 点击后 Host 从 `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/vX.Y.Z` 下载该标签的源码压缩包（GitHub 会重定向到 `codeload.github.com`），在临时目录解压并校验：包名必须是 `dsh-archive-cleaner`、版本必须等于 Release 标签、`engines.dsh` 与必需文件必须齐全、归档不得含绝对路径、`..` 或符号链接。
@@ -288,7 +290,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | 用 Node 解析 Host、核心与 Client 三个入口 |
 | `npm run check:manifest` | 发布清单审计：包元数据、导出路径、社区文件、本地 Markdown 链接、LF、隐私路径残留 |
-| `npm test` | 43 个测试：核心 13、更新器 6、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9、独立更新器 3 |
+| `npm test` | 44 个测试：核心 13、更新器 6、Host 7、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9、独立更新器 3 |
 | `npm run check` | 以上全部 |
 | `npm pack --dry-run` | 检查最终发布包内容，不写入 registry |
 

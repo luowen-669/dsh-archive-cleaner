@@ -9,7 +9,8 @@ issues even when they are not remote-code-execution vulnerabilities.
 
 | Version | Supported | Runtime baseline |
 |---|---|---|
-| 1.3.1 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.3.2 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.3.1 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded) |
 | 1.3.0 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded) |
 | 1.2.2 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded) |
 | 1.2.1 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: resident Agent write handle) |
