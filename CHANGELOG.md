@@ -8,6 +8,29 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.4.4] - 2026-12-30
+
+### Added
+
+- The standalone updater now has its own window and no longer depends on DSH
+  or on the plugin being enabled. Double-clicking `Update-ArchiveCleaner.cmd`
+  launches `Update-ArchiveCleaner.ps1 -Gui` (Windows Forms, Windows
+  PowerShell 5.1): the window shows the installed version, checks the latest
+  GitHub release automatically, and when a newer release exists shows the
+  target version and release notes with the prompt "发现新版本 vX（当前
+  vY）。是否更新？" and an enabled **立即更新到 vX** button. Clicking it runs
+  `scripts/update-standalone.mjs` in a child process, then shows a completion
+  dialog with the backup path and a restart/reload reminder. Errors are shown
+  in the window. This works while DSH is closed and while the plugin is
+  disabled or unloadable.
+- Passing arguments to `Update-ArchiveCleaner.cmd` (for example `-Check -Json`)
+  keeps the console mode unchanged; direct `powershell -File
+  Update-ArchiveCleaner.ps1 -Check -Json` is unchanged as well. The script is
+  stored as UTF-8 with BOM so Windows PowerShell 5.1 renders the Chinese UI
+  correctly.
+- Version and diagnostics report `1.4.4`; test count stays 45.
+
+## [1.4.3] - 2026-12-30
 ## [1.4.3] - 2026-12-30
 
 ### Changed
@@ -374,7 +397,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.3...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.4...HEAD
+[1.4.4]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.4
 [1.4.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.3
 [1.4.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.2
 [1.4.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.1

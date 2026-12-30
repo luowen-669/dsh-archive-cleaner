@@ -257,7 +257,7 @@ test('diagnostics route reports service shape only', async (t) => {
   const res = await invoke(routes, '/archive-cleaner/diagnostics', { method: 'GET', headers: {} })
   assert.equal(res.status, 200)
   assert.equal(res.json.ok, true)
-  assert.equal(res.json.diagnostics.version, '1.4.3')
+  assert.equal(res.json.diagnostics.version, '1.4.4')
   assert.equal(res.json.diagnostics.registry.available, true)
   assert.equal(res.raw.includes('PRIVATE-TITLE'), false)
   assert.equal(res.raw.includes(sessionId(31)), false)
