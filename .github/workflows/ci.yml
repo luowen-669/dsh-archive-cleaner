@@ -54,16 +54,16 @@ jobs:
         run: |
           set -euo pipefail
           npm pack
-          tar -tzf dsh-archive-cleaner-*.tgz
-          sha256sum dsh-archive-cleaner-*.tgz > SHA256SUMS
+          tar -tzf dsh-archive-cleaner-luowen-*.tgz
+          sha256sum dsh-archive-cleaner-luowen-*.tgz > SHA256SUMS
           cat SHA256SUMS
 
       - name: Upload package for maintainers
         uses: actions/upload-artifact@v4
         with:
-          name: dsh-archive-cleaner-package
+          name: dsh-archive-cleaner-luowen-package
           path: |
-            dsh-archive-cleaner-*.tgz
+            dsh-archive-cleaner-luowen-*.tgz
             SHA256SUMS
           if-no-files-found: error
           retention-days: 14

@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 const execFileAsync = promisify(execFile)
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cli = path.join(repoRoot, 'scripts', 'update-standalone.mjs')
-const API_PREFIX = '/repos/luowen-669/dsh-archive-cleaner'
+const API_PREFIX = '/repos/luowen-669/dsh-archive-cleaner-luowen'
 
 function makeTar(entries) {
   const chunks = []
@@ -40,9 +40,9 @@ function makeTar(entries) {
 }
 
 function packageEntries(version, dshRange) {
-  const root = `dsh-archive-cleaner-${version}/`
+  const root = `dsh-archive-cleaner-luowen-${version}/`
   return [
-    { path: `${root}package.json`, data: JSON.stringify({ name: 'dsh-archive-cleaner', version, engines: { node: '>=22.13.0', dsh: dshRange }, type: 'module' }) },
+    { path: `${root}package.json`, data: JSON.stringify({ name: 'dsh-archive-cleaner-luowen', version, engines: { node: '>=22.13.0', dsh: dshRange }, type: 'module' }) },
     { path: `${root}index.js`, data: `// index ${version}\n` },
     { path: `${root}client.js`, data: `// client ${version}\n` },
     { path: `${root}lib/cleaner.js`, data: `// cleaner ${version}\n` },
@@ -88,7 +88,7 @@ async function fixture(t, options = {}) {
   const installDir = path.join(tmp, 'install')
   await fsp.mkdir(installDir, { recursive: true })
   await fsp.writeFile(path.join(installDir, 'package.json'), JSON.stringify({
-    name: 'dsh-archive-cleaner', version: '1.0.0', engines: { node: '>=22.13.0', dsh: '^0.3.0-rc.5' }, type: 'module',
+    name: 'dsh-archive-cleaner-luowen', version: '1.0.0', engines: { node: '>=22.13.0', dsh: '^0.3.0-rc.5' }, type: 'module',
   }, null, 2))
   await fsp.writeFile(path.join(installDir, 'index.js'), '// old index\n')
   const tarball = zlib.gzipSync(makeTar(packageEntries('2.0.0', '^0.5.0')))

@@ -22,8 +22,8 @@ Requirements: Node.js 22.13 or newer. The plugin has no runtime or development
 dependencies; tests use only Node built-ins and real temporary files.
 
 ```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner.git
-cd dsh-archive-cleaner
+git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
+cd dsh-archive-cleaner-luowen
 npm run check
 npm test
 ```

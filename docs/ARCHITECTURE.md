@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner-luowen@1.6.1`
+This document describes the implementation shipped as `dsh-archive-cleaner-luowen@1.6.2`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -417,7 +417,7 @@ contains a GitHub client, archive extraction, validation, or file replacement
 for updates; those exist only in the standalone updater.
 
 `check()` asks the GitHub Releases API for the fixed repository
-`luowen-669/dsh-archive-cleaner` and caches the answer in memory for two
+`luowen-669/dsh-archive-cleaner-luowen` and caches the answer in memory for two
 minutes; the CLI's `--check` reads it without writing. Because anonymous API
 calls are limited to 60 per hour, a 403/429 response first retries with a
 token from `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`; without a token the
@@ -432,7 +432,7 @@ archive URL. `update()` then:
 2. refuses unless the requested version (when given) equals the latest release
    and is newer than the version read from `package.json` on disk;
 3. downloads the tag's source tarball from
-   `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/tarball/v<tag>`
+   `https://api.github.com/repos/luowen-669/dsh-archive-cleaner-luowen/tarball/v<tag>`
    (redirected to `codeload.github.com`) under a 32 MiB archive / 96 MiB
    extracted / 2000 file limit;
 4. extracts regular files and directories with a dependency-free tar reader,

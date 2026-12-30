@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-30
+
+### Changed
+
+- The GitHub repository is now `luowen-669/dsh-archive-cleaner-luowen`.
+  Package metadata, documentation, locales, CI artifacts and the source-install
+  updater use the new repository and package identity. GitHub keeps redirects
+  from the former repository URL.
+- The source-install updater now expects the renamed package
+  `dsh-archive-cleaner-luowen` in staged release archives.
+- npm trusted publishing is bound to the renamed repository and its
+  `release.yml` workflow; release tags continue to publish without a stored npm
+  token.
+
 ## [1.6.1] - 2026-12-30
 
 ### Changed
@@ -355,7 +369,7 @@ One-click self-update from GitHub.
 - A refresh button beside **Clean archived** opens a plugin update dialog. It
   checks the latest published GitHub Release and, when a newer version exists,
   offers one click to update to it.
-- `lib/updater.js`: checks `https://api.github.com/repos/luowen-669/dsh-archive-cleaner/releases/latest`,
+- `lib/updater.js`: checks `https://api.github.com/repos/luowen-669/dsh-archive-cleaner-luowen/releases/latest`,
   downloads the source tarball for that tag from GitHub, extracts it with a
   dependency-free tar.gz reader, and validates package name, version,
   `engines.dsh`, required files, and the absence of absolute paths, `..`, or
@@ -399,7 +413,7 @@ Compatibility and metadata release. No runtime behavior was changed.
   notes, the contributor guide, and the issue templates.
 - Linked the source repository from the plugin introduction page: the README
   headers and both locale descriptions now point to
-  https://github.com/luowen-669/dsh-archive-cleaner.
+  https://github.com/luowen-669/dsh-archive-cleaner-luowen.
 
 ### Compatibility
 
@@ -473,24 +487,25 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.6.1...HEAD
-[1.6.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.6.1
-[1.6.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.6.0
-[1.5.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.2
-[1.5.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.1
-[1.5.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.0
-[1.4.4]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.4
-[1.4.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.3
-[1.4.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.2
-[1.4.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.1
-[1.4.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.0
-[1.3.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.3
-[1.3.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.2
-[1.3.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.1
-[1.3.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.0
-[1.2.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.2
-[1.2.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.1
-[1.2.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.0
-[1.1.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.1.0
-[1.0.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.1
-[1.0.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.0.0
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.2
+[1.6.1]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.1
+[1.6.0]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.0
+[1.5.2]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.5.2
+[1.5.1]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.5.1
+[1.5.0]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.5.0
+[1.4.4]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.4.4
+[1.4.3]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.4.3
+[1.4.2]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.4.2
+[1.4.1]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.4.1
+[1.4.0]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.4.0
+[1.3.3]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.3.3
+[1.3.2]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.3.2
+[1.3.1]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.3.1
+[1.3.0]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.3.0
+[1.2.2]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.2.2
+[1.2.1]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.2.1
+[1.2.0]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.2.0
+[1.1.0]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.1.0
+[1.0.1]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.0.1
+[1.0.0]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.0.0

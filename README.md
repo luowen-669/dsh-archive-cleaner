@@ -2,9 +2,9 @@
 
 **给 DeepSeek Harness（DSH）补上真正的“永久删除已归档会话”。**
 
-简体中文 · [English](README.en.md) · [源码仓库](https://github.com/luowen-669/dsh-archive-cleaner) · [架构与安全边界](docs/ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md)
+简体中文 · [English](README.en.md) · [源码仓库](https://github.com/luowen-669/dsh-archive-cleaner-luowen) · [架构与安全边界](docs/ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md)
 
-仓库地址：<https://github.com/luowen-669/dsh-archive-cleaner>
+仓库地址：<https://github.com/luowen-669/dsh-archive-cleaner-luowen>
 
 `DSH 0.4.0-rc.2` · `Node.js ≥ 22.13` · `零运行时依赖` · `MIT`
 
@@ -44,16 +44,16 @@ dsh plugin --profile desktop add dsh-archive-cleaner-luowen
 ### 从源码目录安装（已实机验证）
 
 ```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner.git
+git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
 ```
 
-记下克隆后的绝对路径，例如 `D:/src/dsh-archive-cleaner`。然后任选其一：
+记下克隆后的绝对路径，例如 `D:/src/dsh-archive-cleaner-luowen`。然后任选其一：
 
 1. 在 DSH 的 **插件 → 添加插件** 中选择这个本地目录；
 2. 或让智能体调用插件管理工具：
 
 ```text
-plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner
+plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
 ```
 
 成功时返回 `application: "applied"`、`enabled: true`。侧栏底部会出现 **清理已归档**，模型工具表会出现 `archived_sessions`。
@@ -62,7 +62,7 @@ plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner
 
 ### 从 GitHub Release 安装
 
-每个 `v*` 标签会触发 [发布工作流](.github/workflows/release.yml)，自动跑测试并附上 `dsh-archive-cleaner-<version>.tgz` 与 `SHA256SUMS`。该归档是标准 npm pack 产物，包含 Host、Client、语言包、图标、README 与 LICENSE，不包含测试和仓库配置。若当前 DSH 版本支持从本地归档或 URL 安装插件，可直接把 Release 资产作为安装目标；本地目录安装是上面已实机验证的路径。
+每个 `v*` 标签会触发 [发布工作流](.github/workflows/release.yml)，自动跑测试并附上 `dsh-archive-cleaner-luowen-<version>.tgz` 与 `SHA256SUMS`。该归档是标准 npm pack 产物，包含 Host、Client、语言包、图标、README 与 LICENSE，不包含测试和仓库配置。若当前 DSH 版本支持从本地归档或 URL 安装插件，可直接把 Release 资产作为安装目标；本地目录安装是上面已实机验证的路径。
 
 ### 常驻更新入口（dsh-archive-cleaner-updater）
 
@@ -93,7 +93,7 @@ Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent �
 3. 发现新版本时会自动弹出确认框，显示当前版本、目标版本与发布说明；点 **立即更新** 后才执行，点 **暂不更新** 则关闭弹窗并在卡片保留「可更新到 vX」和运行按钮。
 4. 更新完成后重启或重载 DSH 生效。
 
-- 只访问固定仓库 `luowen-669/dsh-archive-cleaner` 的 GitHub Releases API 与源码归档地址，不接受用户提供的 URL 或任意文件路径。检查优先用 GitHub API；匿名额度耗尽（HTTP 403/429）时自动改用 `GITHUB_TOKEN` / `GH_TOKEN` 或 `gh auth token` 重试，没有令牌则回退到 `/releases/latest` 页面重定向（再退到 releases Atom 订阅）；API 归档下载被限流或失败时回退到 codeload 归档地址。
+- 只访问固定仓库 `luowen-669/dsh-archive-cleaner-luowen` 的 GitHub Releases API 与源码归档地址，不接受用户提供的 URL 或任意文件路径。检查优先用 GitHub API；匿名额度耗尽（HTTP 403/429）时自动改用 `GITHUB_TOKEN` / `GH_TOKEN` 或 `gh auth token` 重试，没有令牌则回退到 `/releases/latest` 页面重定向（再退到 releases Atom 订阅）；API 归档下载被限流或失败时回退到 codeload 归档地址。
 - 更新前把当前受管文件备份到 `$DSH_HOME/dsh-archive-cleaner/backups/<旧>-to-<新>-<时间戳>/`（默认 `~/.dsh/...`），再替换受管文件，失败自动回滚；按安装目录使用系统临时目录里的跨进程锁，同时运行两个更新器时后到者得到 `update-in-progress` 且不写任何文件。备份不会自动删除。
 - 伴随包未安装或被关闭时卡片不可见；此时可用命令行 `node scripts/update-standalone.mjs --dir <主插件目录> --check`（不带 `--check` 执行更新），脚本随主插件发布。
 
@@ -261,8 +261,8 @@ curl --cookie "<your-dsh-session-cookie>" http://127.0.0.1:<port>/archive-cleane
 ## 开发与测试
 
 ```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner.git
-cd dsh-archive-cleaner
+git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
+cd dsh-archive-cleaner-luowen
 npm run check
 ```
 

@@ -2,9 +2,9 @@
 
 **Real permanent deletion for archived DeepSeek Harness (DSH) sessions.**
 
-[简体中文](README.md) · English · [Source repository](https://github.com/luowen-669/dsh-archive-cleaner) · [Architecture & security boundaries](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · English · [Source repository](https://github.com/luowen-669/dsh-archive-cleaner-luowen) · [Architecture & security boundaries](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-Repository: <https://github.com/luowen-669/dsh-archive-cleaner>
+Repository: <https://github.com/luowen-669/dsh-archive-cleaner-luowen>
 
 `DSH 0.4.0-rc.2` · `Node.js ≥ 22.13` · `zero runtime dependencies` · `MIT`
 
@@ -48,16 +48,16 @@ Requires the DSH desktop app `0.4.0-rc.2` and Node.js `22.13+`. Runtime code use
 ### From a source checkout (verified in the live desktop app)
 
 ```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner.git
+git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
 ```
 
-Note the absolute checkout path, for example `D:/src/dsh-archive-cleaner`. Then either:
+Note the absolute checkout path, for example `D:/src/dsh-archive-cleaner-luowen`. Then either:
 
 1. open **Plugins → Add plugin** in DSH and select that local directory; or
 2. ask the agent to call the plugin-manager tool:
 
 ```text
-plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner
+plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
 ```
 
 A successful install reports `application: "applied"` and `enabled: true`. **Clean archived** appears at the bottom of the sidebar and `archived_sessions` appears in the model's tool list.
@@ -66,7 +66,7 @@ A successful install reports `application: "applied"` and `enabled: true`. **Cle
 
 ### From a GitHub Release
 
-Every `v*` tag runs the [release workflow](.github/workflows/release.yml), which executes the tests and attaches `dsh-archive-cleaner-<version>.tgz` plus `SHA256SUMS`. The archive is a standard npm-pack artifact containing Host, Client, locales, icon, README, and LICENSE, without tests or repository automation. If your DSH version supports installing from a local archive or URL, use the release asset as the install target. Installing from a checked-out directory is the path exercised against the live desktop app.
+Every `v*` tag runs the [release workflow](.github/workflows/release.yml), which executes the tests and attaches `dsh-archive-cleaner-luowen-<version>.tgz` plus `SHA256SUMS`. The archive is a standard npm-pack artifact containing Host, Client, locales, icon, README, and LICENSE, without tests or repository automation. If your DSH version supports installing from a local archive or URL, use the release asset as the install target. Installing from a checked-out directory is the path exercised against the live desktop app.
 
 ### Reloading a linked development checkout
 
@@ -95,7 +95,7 @@ The update entry is provided by the always-on companion bundle `dsh-archive-clea
 3. When a newer release is found a confirmation dialog opens with the installed version, target version, and release notes; **Update now** runs the update, while **Not now** closes the dialog and leaves the "available" badge and run button on the card.
 4. Restart or reload DSH after the update finishes.
 
-- It talks only to the fixed `luowen-669/dsh-archive-cleaner` GitHub Releases API and source archive URLs and accepts no user-supplied URL or file path. The check uses the GitHub API first; on HTTP 403/429 it retries with `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`, then falls back to the `/releases/latest` redirect and the releases Atom feed. A rate-limited or failed API archive download falls back to the codeload tag archive URL.
+- It talks only to the fixed `luowen-669/dsh-archive-cleaner-luowen` GitHub Releases API and source archive URLs and accepts no user-supplied URL or file path. The check uses the GitHub API first; on HTTP 403/429 it retries with `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`, then falls back to the `/releases/latest` redirect and the releases Atom feed. A rate-limited or failed API archive download falls back to the codeload tag archive URL.
 - Before replacing anything it backs up managed files to `$DSH_HOME/dsh-archive-cleaner/backups/<from>-to-<to>-<timestamp>/` (default `~/.dsh/...`), replaces them, and rolls back automatically on failure. A cross-process lock in the OS temp directory is keyed by the installation path: a second concurrent updater gets `update-in-progress` and writes nothing. Backups are not deleted automatically.
 - When the companion is not installed or is disabled the card is hidden; you can still run `node scripts/update-standalone.mjs --dir <main plugin dir> --check` (omit `--check` to update) from the main plugin directory.
 
@@ -245,8 +245,8 @@ The main plugin registers three routes on DSH `webServer`, removed when the main
 ## Development and testing
 
 ```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner.git
-cd dsh-archive-cleaner
+git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
+cd dsh-archive-cleaner-luowen
 npm run check
 ```
 

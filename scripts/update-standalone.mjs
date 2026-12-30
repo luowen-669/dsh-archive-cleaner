@@ -33,7 +33,7 @@ Options:
   --json               Print a machine-readable JSON document on stdout
   --version <x.y.z>    Require a specific latest release (must equal GitHub latest)
   --backup-dir <path>  Backup root (default: $DSH_HOME/dsh-archive-cleaner/backups)
-  --api-base <url>     GitHub API base (default: https://api.github.com/repos/luowen-669/dsh-archive-cleaner)
+  --api-base <url>     GitHub API base (default: https://api.github.com/repos/luowen-669/dsh-archive-cleaner-luowen)
   -h, --help           Show this help
 
 This command does not require DSH to be running or the plugin to be enabled.

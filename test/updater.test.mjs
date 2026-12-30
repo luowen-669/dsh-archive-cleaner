@@ -35,14 +35,14 @@ function makeTar(entries) {
 }
 
 function packageFiles(version, extra = {}) {
-  const root = `dsh-archive-cleaner-${version}/`
+  const root = `dsh-archive-cleaner-luowen-${version}/`
   return [
-    { path: `${root}package.json`, data: JSON.stringify({ name: 'dsh-archive-cleaner', version, engines: { node: '>=22.13.0', dsh: '^0.3.0-rc.5' }, type: 'module' }) },
+    { path: `${root}package.json`, data: JSON.stringify({ name: 'dsh-archive-cleaner-luowen', version, engines: { node: '>=22.13.0', dsh: '^0.3.0-rc.5' }, type: 'module' }) },
     { path: `${root}index.js`, data: `// index ${version}\n` },
     { path: `${root}client.js`, data: `// client ${version}\n` },
     { path: `${root}lib/cleaner.js`, data: `// cleaner ${version}\n` },
     { path: `${root}lib/updater.js`, data: `// updater ${version}\n` },
-    { path: `${root}cordis.patch.yml`, data: '- insert:\n    - id: archive-cleaner\n      name: dsh-archive-cleaner\n' },
+    { path: `${root}cordis.patch.yml`, data: '- insert:\n    - id: archive-cleaner\n      name: dsh-archive-cleaner-luowen\n' },
     { path: `${root}locale/en.json`, data: '{"meta":{}}\n' },
     { path: `${root}locale/zh.json`, data: '{"meta":{}}\n' },
     { path: `${root}icon.svg`, data: '<svg/>\n' },
@@ -72,7 +72,7 @@ async function seedInstall(root, version) {
   await fsp.mkdir(path.join(root, 'docs'), { recursive: true })
   await fsp.mkdir(path.join(root, '.git'), { recursive: true })
   await fsp.mkdir(path.join(root, 'test'), { recursive: true })
-  await fsp.writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'dsh-archive-cleaner', version, engines: { dsh: '^0.3.0-rc.5' } }, null, 2))
+  await fsp.writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'dsh-archive-cleaner-luowen', version, engines: { dsh: '^0.3.0-rc.5' } }, null, 2))
   await fsp.writeFile(path.join(root, 'index.js'), `// old index ${version}\n`)
   await fsp.writeFile(path.join(root, 'client.js'), `// old client ${version}\n`)
   await fsp.writeFile(path.join(root, 'lib', 'cleaner.js'), `// old cleaner ${version}\n`)
@@ -104,7 +104,7 @@ test('check reports the latest GitHub release and skips the network within the c
     fetchImpl: async (url) => {
       calls += 1
       assert.match(url, /\/releases\/latest$/)
-      return jsonResponse({ tag_name: 'v1.2.0', html_url: 'https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.0', body: 'Notes here', published_at: '2026-12-24T00:00:00Z' })
+      return jsonResponse({ tag_name: 'v1.2.0', html_url: 'https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.2.0', body: 'Notes here', published_at: '2026-12-24T00:00:00Z' })
     },
   })
   const info = await updater.check()
@@ -112,7 +112,7 @@ test('check reports the latest GitHub release and skips the network within the c
   assert.equal(info.latestVersion, '1.2.0')
   assert.equal(info.updateAvailable, true)
   assert.equal(info.notes, 'Notes here')
-  assert.equal(info.repoUrl, 'https://github.com/luowen-669/dsh-archive-cleaner')
+  assert.equal(info.repoUrl, 'https://github.com/luowen-669/dsh-archive-cleaner-luowen')
   await updater.check()
   assert.equal(calls, 1)
   await updater.check({ force: true })
@@ -132,7 +132,7 @@ test('update downloads the GitHub source tarball, replaces managed files, and ke
     fetchImpl: async (url) => {
       requests.push(String(url))
       if (String(url).endsWith('/releases/latest')) {
-        return jsonResponse({ tag_name: `v${version}`, html_url: `https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v${version}`, body: '' })
+        return jsonResponse({ tag_name: `v${version}`, html_url: `https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v${version}`, body: '' })
       }
       if (String(url).endsWith(`/tarball/v${version}`)) return tarResponse(gzip)
       throw new Error(`unexpected URL ${url}`)
@@ -204,14 +204,14 @@ test('check falls back to the release redirect when the API answers 403', async 
   const updater = createUpdater(null, {
     rootDir: root,
     backupRoot: path.join(root, 'backups'),
-    apiBase: 'http://127.0.0.1:1/repos/luowen-669/dsh-archive-cleaner',
+    apiBase: 'http://127.0.0.1:1/repos/luowen-669/dsh-archive-cleaner-luowen',
     fetchImpl: async (url) => {
       seen.push(String(url))
       if (String(url).startsWith('http://127.0.0.1:1/')) {
         return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403, headers: { 'content-type': 'application/json' } })
       }
-      if (String(url) === 'https://github.com/luowen-669/dsh-archive-cleaner/releases/latest') {
-        return new Response(null, { status: 302, headers: { location: 'https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v9.9.9' } })
+      if (String(url) === 'https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/latest') {
+        return new Response(null, { status: 302, headers: { location: 'https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v9.9.9' } })
       }
       throw new Error(`unexpected request ${url}`)
     },
@@ -221,7 +221,7 @@ test('check falls back to the release redirect when the API answers 403', async 
   assert.equal(info.latestVersion, '9.9.9')
   assert.equal(info.updateAvailable, true)
   assert.equal(info.notes, '')
-  assert.equal(seen.some(url => url === 'https://github.com/luowen-669/dsh-archive-cleaner/releases/latest'), true)
+  assert.equal(seen.some(url => url === 'https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/latest'), true)
 })
 
 test('update downloads the tag archive from codeload when the API tarball answers 403', async (t) => {
@@ -236,12 +236,12 @@ test('update downloads the tag archive from codeload when the API tarball answer
     fetchImpl: async (url) => {
       seen.push(String(url))
       if (String(url).endsWith('/releases/latest')) {
-        return jsonResponse({ tag_name: `v${version}`, html_url: `https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v${version}`, body: '' })
+        return jsonResponse({ tag_name: `v${version}`, html_url: `https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v${version}`, body: '' })
       }
       if (String(url).includes('/tarball/')) {
         return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403, headers: { 'content-type': 'application/json' } })
       }
-      if (String(url) === `https://codeload.github.com/luowen-669/dsh-archive-cleaner/tar.gz/refs/tags/v${version}`) {
+      if (String(url) === `https://codeload.github.com/luowen-669/dsh-archive-cleaner-luowen/tar.gz/refs/tags/v${version}`) {
         return tarResponse(gzip)
       }
       throw new Error(`unexpected request ${url}`)
@@ -251,7 +251,7 @@ test('update downloads the tag archive from codeload when the API tarball answer
   assert.equal(result.updated, true)
   assert.equal(result.toVersion, version)
   assert.equal(JSON.parse(await fsp.readFile(path.join(root, 'package.json'), 'utf8')).version, version)
-  assert.equal(seen.includes(`https://codeload.github.com/luowen-669/dsh-archive-cleaner/tar.gz/refs/tags/v${version}`), true)
+  assert.equal(seen.includes(`https://codeload.github.com/luowen-669/dsh-archive-cleaner-luowen/tar.gz/refs/tags/v${version}`), true)
 })
 
 test('update is refused when the GitHub release is not newer', async (t) => {
@@ -278,7 +278,7 @@ test('a live cross-process update lock refuses a second updater and a stale lock
     backupRoot: path.join(root, 'backups'),
     fetchImpl: async (url) => {
       if (String(url).endsWith('/releases/latest')) {
-        return jsonResponse({ tag_name: 'v1.2.0', html_url: 'https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.0', body: '' })
+        return jsonResponse({ tag_name: 'v1.2.0', html_url: 'https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.2.0', body: '' })
       }
       return tarResponse(gzip)
     },
