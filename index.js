@@ -172,7 +172,7 @@ function buildTool(cleaner) {
       'Inspect or permanently delete archived DSH sessions. Archived sessions are hidden from normal views but their logs remain on disk. '
       + 'action="list" returns the archive set. action="delete" irreversibly deletes the specified archived sessionIds, or every archived session when all=true. '
       + 'Deletion removes the session log, projection cache, workspace/archive registry entries, and attachments referenced only by the deleted sessions. '
-      + 'Only archived sessions can be deleted; unarchived sessions are skipped. On DSH 0.4 a running or idle resident archived session is stopped and released by the Host deletion flow before removal, and a subagent or side-conversation descendant set is deleted with its root; the Session executing this request is always skipped. Prefer listing first, then delete with explicit sessionIds.',
+      + 'Only archived sessions can be deleted; unarchived sessions are skipped. On DSH 0.4 a resident archived session is stopped and released before removal: the plugin disposes the Agent handles it tracked, then the Host stops remaining activity and takes the write locks; a subagent or side-conversation descendant set is deleted with its root. The Session executing this request, and a live holder the plugin has no handle for, are skipped. Prefer listing first, then delete with explicit sessionIds.',
     parameters: {
       type: 'object',
       additionalProperties: false,

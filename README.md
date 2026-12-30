@@ -256,7 +256,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | 用 Node 解析 Host、核心与 Client 三个入口 |
 | `npm run check:manifest` | 发布清单审计：包元数据、导出路径、社区文件、本地 Markdown 链接、LF、隐私路径残留 |
-| `npm test` | 37 个测试：核心 13、更新器 6、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 6 |
+| `npm test` | 40 个测试：核心 13、更新器 6、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9 |
 | `npm run check` | 以上全部 |
 | `npm pack --dry-run` | 检查最终发布包内容，不写入 registry |
 

@@ -55,20 +55,77 @@ test('DSH 0.4: delete delegates to workspaceRegistry.deleteSession and reclaims 
   assert.equal(removedNotices.includes(survivor), false)
 })
 
-test('DSH 0.4: a live archived session is offered as deletable and the Host stops it', async (t) => {
+test('DSH 0.4: a controller-owned resident Agent is released before the Host takes the write lock', async (t) => {
   const { host, cleaner } = await fixture(t)
   const id = sessionId(10)
-  host.addSession(id, { title: 'Live archived', archived: true, live: 'agent', logBytes: 128 })
+  host.addSession(id, { title: '问候', archived: true, logBytes: 128 })
+  // The Web controller resumes the open Session and discards the returned handle.
+  await host.ctx.agents.resume({ resumeSessionId: id })
 
   const listed = await cleaner.listArchived()
-  assert.equal(listed.items[0].status, 'busy')
   assert.equal(listed.items[0].deletable, true)
   assert.equal(listed.items[0].reason, undefined)
 
   const result = await cleaner.deleteSessions({ ids: [id] })
   assert.equal(result.deletedCount, 1)
-  assert.equal(host.registry.deleteSessionCalls.length, 1)
+  assert.equal(result.results[0].status, 'deleted')
+  assert.equal(result.results[0].releasedResident, true)
+  assert.deepEqual(host.ctx.agents.disposeCalls, [id])
   assert.equal(host.agentsLive.has(id), false)
+  assert.equal(host.registry.deleteSessionCalls.length, 1)
+  const disposedAt = host.events.findIndex(([name]) => name === 'agent/disposed')
+  const deletedAt = host.events.findIndex(([name]) => name === 'workspace/session-deleted')
+  assert.equal(disposedAt !== -1 && disposedAt < deletedAt, true)
+})
+
+test('DSH 0.4: a running Agent with a tracked handle is cancelled and released before deletion', async (t) => {
+  const { host, cleaner } = await fixture(t)
+  const id = sessionId(18)
+  host.addSession(id, { title: 'Running archived', archived: true })
+  await host.ctx.agents.resume({ resumeSessionId: id })
+  host.ctx.agents.get(id).status = 'running'
+
+  const listed = await cleaner.listArchived()
+  assert.equal(listed.items[0].deletable, true)
+  const result = await cleaner.deleteSessions({ ids: [id] })
+  assert.equal(result.deletedCount, 1)
+  assert.equal(result.results[0].releasedResident, true)
+  assert.deepEqual(host.ctx.agents.disposeCalls, [id])
+  assert.equal(host.sessions.has(id), false)
+})
+
+test('DSH 0.4: a live holder without a tracked handle is reported not deletable and skipped', async (t) => {
+  const { host, cleaner } = await fixture(t)
+  const id = sessionId(19)
+  host.addSession(id, { title: 'Owned elsewhere', archived: true, live: 'agent' })
+
+  const listed = await cleaner.listArchived()
+  assert.equal(listed.items[0].deletable, false)
+  assert.equal(listed.items[0].reason, 'session-live')
+  const result = await cleaner.deleteSessions({ ids: [id] })
+  assert.equal(result.skippedCount, 1)
+  assert.equal(result.results[0].code, 'session-live')
+  assert.deepEqual(host.registry.deleteSessionCalls, [])
+  assert.equal(host.sessions.has(id), true)
+})
+
+test('DSH 0.4: a reloaded plugin instance still releases resident Agents from the shared handle map', async (t) => {
+  const host = await FakeHost.create({ official: true })
+  t.after(() => host.dispose())
+  const id = sessionId(21)
+  host.addSession(id, { title: '问候', archived: true })
+  const first = createArchiveCleaner(host.ctx, { home: host.root, logger: host.ctx.logger })
+  await host.ctx.agents.resume({ resumeSessionId: id })
+  first.dispose()
+
+  const second = createArchiveCleaner(host.ctx, { home: host.root, logger: host.ctx.logger })
+  t.after(() => second.dispose())
+  assert.equal(second.diagnostics().handleTracking.trackedHandles, 1)
+  const result = await second.deleteSessions({ ids: [id] })
+  assert.equal(result.deletedCount, 1)
+  assert.equal(result.results[0].releasedResident, true)
+  assert.deepEqual(host.ctx.agents.disposeCalls, [id])
+  assert.equal(host.sessions.has(id), false)
 })
 
 test('DSH 0.4: the Session executing the request is refused before the Host is called', async (t) => {
@@ -130,7 +187,7 @@ test('DSH 0.4: all=true deletes only the archived roots and leaves unarchived se
   const b = sessionId(16)
   const plain = sessionId(17)
   host.addSession(a, { archived: true })
-  host.addSession(b, { archived: true, live: 'writer' })
+  host.addSession(b, { archived: true })
   host.addSession(plain, {})
 
   const result = await cleaner.deleteSessions({ all: true })

@@ -240,7 +240,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 37 tests: core 13, updater 6, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 6 |
+| `npm test` | 40 tests: core 13, updater 6, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 

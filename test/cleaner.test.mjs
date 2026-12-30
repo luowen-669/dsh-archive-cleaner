@@ -428,5 +428,7 @@ test('running Agents and idle Agents created before tracking are refused', async
 
   cleaner.dispose()
   assert.equal(host.ctx.agents.resume, originalResume)
-  assert.equal(cleaner.diagnostics().handleTracking.trackedHandles, 0)
+  // The handle of the still-registered running Agent survives dispose so a
+  // reloaded instance on the same registry can release it.
+  assert.equal(cleaner.diagnostics().handleTracking.trackedHandles, 1)
 })

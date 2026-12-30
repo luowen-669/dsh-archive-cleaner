@@ -8,6 +8,30 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.2.2] - 2026-12-30
+
+### Fixed
+
+- Deleting an archived Session whose Agent was still resident failed with
+  `SessionAlreadyOwnedError` (`already owned by an active write handle`) and
+  was reported as skipped/`session-busy`. The Web Session controller resumes
+  Agents and discards the returned `AgentHandle`, while the Host's built-in
+  `workspace/session-stop` listeners only cancel running turns and dispose
+  managed subagent descendants; an idle resident Agent therefore kept its
+  persistence write handle open. The DSH 0.4 path now releases every resident
+  member of the deletion set through the owning handle this plugin tracked
+  (cancelling a running turn and waiting for quiescence) before calling
+  `workspaceRegistry.deleteSession()`.
+- A live holder with no tracked handle is now reported as
+  `deletable: false` / `reason: session-live` in the listing and skipped with
+  `session-live` before the Host is called, instead of failing later on the
+  write lock.
+- The tracked-handle map is shared per Agent registry across plugin reloads,
+  so updating the plugin in place still releases Agents that were already
+  resident before the update; entries whose Agent is gone are pruned on
+  dispose.
+- Version and diagnostics report `1.2.2`; test count is now 40.
+
 ## [1.2.1] - 2026-12-30
 
 ### Fixed
@@ -195,7 +219,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.2
 [1.2.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.1
 [1.2.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.2.0
 [1.1.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.1.0

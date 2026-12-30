@@ -179,6 +179,13 @@ export class FakeOfficialRegistry extends FakeRegistry {
       }
     }
     this.stopRequests.push([...ids])
+    // The real registry reserves each member's write lock. A resident Agent
+    // still holding its write handle makes that reservation fail.
+    for (const id of ids) {
+      if (host.agentsLive.has(id)) {
+        throw Object.assign(new Error(`session "${id}" is already owned by an active write handle`), { name: 'SessionAlreadyOwnedError' })
+      }
+    }
     for (const id of ids) {
       host.sessionsLive.delete(id)
       host.agentsLive.delete(id)
@@ -193,6 +200,45 @@ export class FakeOfficialRegistry extends FakeRegistry {
     }
     host.events.push(['workspace/session-deleted', { sessionIds: [...ids] }])
     return [...ids]
+  }
+}
+
+/**
+ * Agent registry double. create/resume/createFromData return an AgentHandle
+ * whose dispose() releases the resident Agent and its live Session, matching
+ * the owning teardown the Web controller leaves to the handle holder.
+ */
+export class FakeAgents {
+  constructor(host) {
+    this.host = host
+    this.byId = new Map()
+    this.disposeCalls = []
+  }
+
+  get(id) { return this.byId.get(id) ?? this.host.agentsLive.get(id) }
+  list() { return [...this.byId.values()] }
+  async create(options = {}) { return this._handle(options.sessionId ?? options.id) }
+  async resume(options = {}) { return this._handle(options.resumeSessionId) }
+  async createFromData(data = {}) { return this._handle(data.header?.id ?? data.id) }
+
+  _handle(id) {
+    const agent = { id, status: 'idle' }
+    this.byId.set(id, agent)
+    this.host.agentsLive.set(id, agent)
+    this.host.sessionsLive.set(id, { id })
+    let disposed = false
+    return {
+      agent,
+      dispose: async () => {
+        if (disposed) return
+        disposed = true
+        this.disposeCalls.push(id)
+        if (this.byId.get(id) === agent) this.byId.delete(id)
+        if (this.host.agentsLive.get(id) === agent) this.host.agentsLive.delete(id)
+        this.host.sessionsLive.delete(id)
+        this.host.events.push(['agent/disposed', { agent }])
+      },
+    }
   }
 }
 
@@ -216,13 +262,14 @@ export class FakeHost {
     this.persistence = new FakePersistence(this)
     this.query = new FakeQuery(this)
     this.projectionCache = new FakeProjectionCache(this)
+    this.agentsRegistry = new FakeAgents(this)
     this.ctx = {
       workspaceRegistry: this.registry,
       sessionPersistence: this.persistence,
       sessionQuery: this.query,
       sessionProjectionCache: this.projectionCache,
       sessions: { get: id => this.sessionsLive.get(id) },
-      agents: { get: id => this.agentsLive.get(id) },
+      agents: this.agentsRegistry,
       emit: (...args) => { this.events.push(args) },
       logger: { info() {}, warn() {}, error() {} },
     }
