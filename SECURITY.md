@@ -9,7 +9,8 @@ issues even when they are not remote-code-execution vulnerabilities.
 
 | Version | Supported | Runtime baseline |
 |---|---|---|
-| 1.6.5 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.6.6 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.6.5 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: overview wording refined in 1.6.6) |
 | 1.6.4 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: plugin overview and user documentation were revised in 1.6.5) |
 | 1.6.3 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: plugin-page descriptions contained an unrelated product comparison) |
 | 1.6.2 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: legacy standalone updater and companion removed in 1.6.3) |

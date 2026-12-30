@@ -30,10 +30,11 @@ test('plugin-page descriptions are concise, accurate, and explain built-in updat
   const readMeta = language => JSON.parse(fs.readFileSync(path.join(root, 'locale', `${language}.json`), 'utf8')).meta
   const zh = readMeta('zh')
   const en = readMeta('en')
-  assert.match(zh.description, /仍被占用的已归档会话会先尝试释放，无法释放的会跳过；正在处理当前请求的会话始终保留。/)
-  assert.match(zh.description, /更新由 DSH 插件管理器通过 npm 内置检查并更新。若有更新，本界面会显示升级按钮；若未显示，请在“版本信息”中重新检查。/)
-  assert.match(en.description, /Archived sessions that are still in use are released first when possible; sessions that cannot be released are skipped, and the session handling the current request is always kept\./)
-  assert.match(en.description, /DSH's built-in plugin manager checks for and installs updates through npm\. When an update is available, an upgrade button appears on this page; if it is not shown, open Version information to check again\./)
+  assert.match(zh.description, /回收其占用的磁盘空间/)
+  assert.match(zh.description, /确认删除后，仍在运行或占用文件的已归档会话会先尝试停止并释放；无法释放的会话会跳过，执行本次删除的会话不会被删除。/)
+  assert.match(zh.description, /更新由 DSH 插件管理器通过 npm 内置检查并更新。若有更新，本界面会显示升级按钮；如果未出现，请打开“版本信息”重新检查。/)
+  assert.match(en.description, /After you confirm, archived sessions that are still running or holding open files are stopped and released first when possible; sessions that cannot be released are skipped, and the session running this deletion is never deleted\./)
+  assert.match(en.description, /DSH's built-in plugin manager checks for and installs updates through npm\. If an update is available, an upgrade button appears on this page; if it does not appear, open Version information to check again\./)
   for (const meta of [zh, en]) {
     assert.doesNotMatch(meta.description, /QQ|腾讯|Tencent/i)
     assert.doesNotMatch(meta.description, /\bsame mechanism\b|相同/i)
@@ -48,6 +49,8 @@ test('README overview keeps only user-facing installation and usage guidance', (
   assert.match(zh, /### 从 GitHub 上安装/)
   assert.match(en, /### Install from npm/)
   assert.match(en, /### Install from GitHub/)
+  assert.match(zh, /确认删除后，仍在运行或占用文件的已归档会话会先尝试停止并释放；无法释放的会话会跳过，执行本次删除的会话不会被删除。/)
+  assert.match(en, /After you confirm, archived sessions that are still running or holding open files are stopped and released first when possible; sessions that cannot be released are skipped, and the session running this deletion is never deleted\./)
   for (const retired of ['维护者发版', '从 GitHub Release', '从本地目录更新', '### 更新插件', '可无障碍操作', '已归档但仍在内存里的 Agent', '## 开发与测试', '设置 → 插件', '自然变冷']) {
     assert.equal(zh.includes(retired), false, `README.md must not contain ${retired}`)
   }

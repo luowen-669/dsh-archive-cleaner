@@ -10,9 +10,9 @@ Repository: <https://github.com/luowen-669/dsh-archive-cleaner-luowen>
 
 ---
 
-Archiving in DSH only hides a session from the main list; its logs, attachments, and records remain on disk. This plugin permanently deletes archived sessions through three entry points: batch cleanup from the sidebar, the archived row's “…” menu, and the `archived_sessions` agent tool.
+Archiving in DSH only hides a session from the main list; its logs, attachments, and records still occupy disk space. This plugin permanently deletes archived sessions and reclaims that space through three entry points: batch cleanup from the sidebar, the archived session's “…” menu, and the `archived_sessions` agent tool.
 
-> Deletion is irreversible, and nothing is written before you confirm on the red confirmation screen, whose initial focus is on **Back**. The session handling the current request is kept. Archived sessions that are still in use are released first when possible and skipped otherwise.
+> Deletion is irreversible, and nothing is written before you confirm on the red confirmation screen, whose initial focus is on **Back**. After you confirm, archived sessions that are still running or holding open files are stopped and released first when possible; sessions that cannot be released are skipped, and the session running this deletion is never deleted.
 
 ## Features
 

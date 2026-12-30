@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.6] - 2026-12-30
+
+### Changed
+
+- Refined the Chinese and English plugin-page overview for clarity and
+  precision: deletion **reclaims** the space the session occupies; after the
+  user confirms, archived sessions that are still running or holding open files
+  are stopped and released when possible, unreleasable sessions are skipped,
+  and the session running the deletion is never removed. The built-in update
+  guidance now uses direct wording for the upgrade button and version recheck.
+- Aligned the README introductions in both languages with the revised overview.
+- Version and diagnostics report `1.6.6`.
+
 ## [1.6.5] - 2026-12-30
 
 ### Changed
@@ -541,7 +554,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.5...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.6...HEAD
+[1.6.6]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.6
 [1.6.5]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.5
 [1.6.4]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.4
 [1.6.3]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.3
