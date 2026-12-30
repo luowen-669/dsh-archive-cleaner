@@ -19,7 +19,7 @@ DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记�
 - **侧栏批量清理**：底部新增带垃圾桶图标的 **清理已归档**，数字实时等于归档数量。弹窗列出标题、短 ID、更新时间、日志大小、运行/不可读状态；支持全选、取消全选、逐行勾选、键盘焦点陷阱、`Esc` 回退与焦点归还。
 - **单条清理**：只给已归档会话的右键 / “…”菜单增加红色 **永久删除…**，复用同一个确认与结果流程；未归档行不显示。
 - **给智能体使用**：`archived_sessions` 支持 `list`、指定 `sessionIds` 或 `all` 批量删除，返回面向模型的文本和机器可读的逐项摘要。
-- **独立更新器（唯一更新方式）**：双击 `Update-ArchiveCleaner.cmd` 会弹出独立窗口：自动检查 GitHub 最新版本，发现新版本时显示发布说明并询问是否更新，点 **立即更新到 vX** 后下载、校验、备份并替换，完成后提示备份位置与重启 DSH。它不经过 DSH、不需要插件被启用，插件关闭或 DSH 退出时同样可用。另有常驻伴随包 `dsh-archive-cleaner-updater`（源码在 `updater/`，不声明 DSH 版本要求）：主插件关闭时它仍保持启用，并在 **设置 → 插件 → dsh-archive-cleaner** 详情页底部提供「插件更新」卡片，点击后运行的仍是同一个独立更新器脚本。
+- **插件更新**：由常驻伴随包 `dsh-archive-cleaner-updater`（源码在 `updater/`，不声明 DSH 版本要求）提供。主插件关闭时它仍保持启用，并在 **设置 → 插件 → dsh-archive-cleaner** 详情页底部显示「插件更新」卡片；检查到新版本后弹窗确认，再运行更新脚本。
 - **一次删干净**：会话目录、投影缓存、持久化/查询热缓存、工作区登记、归档/置顶集合、仅被这些会话引用的托管附件，以及相应的派生图片缓存。
 - **该保留的坚决保留**：未归档会话、与其他存活会话共享的附件、DSH 活跃存储之外的备份都不会被这次操作触碰。
 - **结果不说谎**：全部成功、仅清掉幽灵登记、部分失败、部分跳过、全部跳过、成功但有残留警告分别呈现；超时/断网标成“结果未知”，引导先重新读取列表，而不是把未收到响应当成确定失败。
@@ -72,39 +72,18 @@ plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
 
 Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent 注册表共享，重载后仍能释放在重载前就已驻留的 Agent。
 
-### 更新插件（独立更新器）
+### 更新插件
 
-更新只保留独立更新器这一条路径，不依赖 DSH 启动或插件被启用。**不启动 DSH 或插件已关闭时**，直接双击安装目录里的 `Update-ArchiveCleaner.cmd`：弹出独立窗口，自动检查后显示当前版本、新版本与发布说明并询问是否更新，点 **立即更新到 vX** 才会执行；完成后弹窗显示备份位置并提示重启 DSH。
+更新入口由常驻伴随包 `dsh-archive-cleaner-updater` 提供，不依赖主插件是否启用：
 
-常驻伴随包 `dsh-archive-cleaner-updater` 启用时（与主插件分开启用），**设置 → 插件 → dsh-archive-cleaner** 详情页底部会显示「插件更新」卡片，即使主插件已经关闭也能使用：点击 **检查更新 / 重新检查** 后，伴随包的 Host 通过 `POST /archive-cleaner/standalone-update` 启动子进程运行主插件目录下的 `scripts/update-standalone.mjs --json --check`；发现新版本时会自动弹出确认框，显示当前版本、目标版本与发布说明，点 **立即更新** 后才运行更新，点 **暂不更新** 则关闭弹窗并在卡片保留「可更新到 vX」和运行按钮。主插件与伴随包都不做下载、校验或替换。伴随包未安装或被关闭、或主插件完全无法加载时，卡片不显示，直接使用独立窗口入口：
+1. 保持 `dsh-archive-cleaner-updater` 启用（主插件 `dsh-archive-cleaner` 可以关闭）。
+2. 打开 **设置 → 插件 → dsh-archive-cleaner** 详情页，底部会显示「插件更新」卡片；点击 **检查更新 / 重新检查** 后，伴随包的 Host 通过 `POST /archive-cleaner/standalone-update` 启动子进程运行主插件目录下的 `scripts/update-standalone.mjs --json --check`。
+3. 发现新版本时会自动弹出确认框，显示当前版本、目标版本与发布说明；点 **立即更新** 后才执行，点 **暂不更新** 则关闭弹窗并在卡片保留「可更新到 vX」和运行按钮。
+4. 更新完成后重启或重载 DSH 生效。
 
-检查优先用 GitHub API；匿名额度耗尽（HTTP 403/429）时自动改用 `GITHUB_TOKEN` / `GH_TOKEN` 或 `gh auth token` 的重试，没有令牌则回退到 `/releases/latest` 页面重定向（再退到 releases Atom 订阅）；API 归档下载被限流或失败时回退到 codeload 归档地址。
-
-**Windows（双击）**：运行安装目录（或源码目录）里的 `Update-ArchiveCleaner.cmd`，打开独立更新器窗口（检查、确认、更新、结果都在窗口里）。
-
-**Windows（命令行 / 可传参数）**：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1 -Check
-powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1
-powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1 -Dir D:\path\to\dsh-archive-cleaner
-```
-
-PowerShell 启动器依次寻找 `DSH_NODE_EXECUTABLE`、`PATH` 里的 `node`、默认位置的 `DeepSeek Harness.exe`（以 `ELECTRON_RUN_AS_NODE=1` 运行）。
-
-**任意系统（有 Node.js）**：
-
-```sh
-node scripts/update-standalone.mjs --check
-node scripts/update-standalone.mjs
-node scripts/update-standalone.mjs --dir /path/to/dsh-archive-cleaner --json
-```
-
-- 默认更新脚本所在的上层目录；`--dir` / `-Dir` 可指定其它已安装目录，`--version x.y.z` / `-Version x.y.z` 只接受等于 GitHub 最新 Release 的版本。
-- 只访问固定仓库 `luowen-669/dsh-archive-cleaner` 的 GitHub Releases API 与源码归档地址，不接受用户提供的 URL 或任意文件路径。未登录 GitHub 时受匿名 API 速率限制（每小时 60 次）。
-- 校验包名 `dsh-archive-cleaner`、版本等于 Release 标签、`engines.dsh` 与必需文件齐全、归档不含绝对路径 / `..` / 符号链接；通过后先把当前受管文件备份到 `$DSH_HOME/dsh-archive-cleaner/backups/<旧>-to-<新>-<时间戳>/`（默认 `~/.dsh/...`），再替换受管文件（含独立更新器自身），失败自动回滚。
-- 按解析后的安装目录使用系统临时目录里的跨进程锁文件：同时运行两个更新器时，后到者得到 `update-in-progress` 且不写任何文件；死进程或超过 30 分钟的锁会被接管。备份不会自动删除。
-- 装完后重启或重载 DSH 生效。若新版本仍与当前 DSH 不兼容，插件会继续被跳过，但文件已更新，可随时再运行本更新器。
+- 只访问固定仓库 `luowen-669/dsh-archive-cleaner` 的 GitHub Releases API 与源码归档地址，不接受用户提供的 URL 或任意文件路径。检查优先用 GitHub API；匿名额度耗尽（HTTP 403/429）时自动改用 `GITHUB_TOKEN` / `GH_TOKEN` 或 `gh auth token` 重试，没有令牌则回退到 `/releases/latest` 页面重定向（再退到 releases Atom 订阅）；API 归档下载被限流或失败时回退到 codeload 归档地址。
+- 更新前把当前受管文件备份到 `$DSH_HOME/dsh-archive-cleaner/backups/<旧>-to-<新>-<时间戳>/`（默认 `~/.dsh/...`），再替换受管文件，失败自动回滚；按安装目录使用系统临时目录里的跨进程锁，同时运行两个更新器时后到者得到 `update-in-progress` 且不写任何文件。备份不会自动删除。
+- 伴随包未安装或被关闭时卡片不可见；此时可用命令行 `node scripts/update-standalone.mjs --dir <主插件目录> --check`（不带 `--check` 执行更新），脚本随主插件发布。
 
 ## 使用
 

@@ -8,6 +8,20 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.5.2] - 2026-12-30
+
+### Removed
+
+- The less convenient standalone Windows window entry was removed as
+  requested: `Update-ArchiveCleaner.cmd` and `Update-ArchiveCleaner.ps1` are no
+  longer shipped and no longer listed in the package files. The headless
+  engine `scripts/update-standalone.mjs` and `lib/updater.js` stay, because
+  the always-on companion bundle's card launches them.
+- The two legacy wrapper names remain in the updater's managed-file list only
+  so an update from an older installation deletes their stale copies.
+- READMEs and architecture notes now document only the companion card flow;
+  version and diagnostics report `1.5.2`; test count stays 48.
+
 ## [1.5.1] - 2026-12-30
 
 ### Fixed
@@ -439,7 +453,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.2
 [1.5.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.1
 [1.5.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.0
 [1.4.4]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.4

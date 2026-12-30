@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner@1.5.1`
+This document describes the implementation shipped as `dsh-archive-cleaner@1.5.2`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -397,11 +397,12 @@ packs only after the same suite passes on a version tag.
 
 ## 11. Self-update
 
-The standalone updater is the only update path. `lib/updater.js` is its engine
-and the only component that writes plugin files other than the session
-cleaner; `scripts/update-standalone.mjs`, `Update-ArchiveCleaner.ps1`, and
-`Update-ArchiveCleaner.cmd` run it outside DSH, so no plugin code or Host route
-is involved and the plugin does not need to be enabled or loadable.
+The updater engine `lib/updater.js` with the headless CLI
+`scripts/update-standalone.mjs` is the only component that writes plugin files
+other than the session cleaner. The headless script is shipped with the main
+plugin and is what the companion route below launches. The Windows
+double-click wrappers (`Update-ArchiveCleaner.ps1`, `Update-ArchiveCleaner.cmd`)
+were removed in 1.5.2.
 
 The update card on the main plugin's detail page is contributed by a separate
 always-on companion bundle, `updater/` (`dsh-archive-cleaner-updater`). It
@@ -448,8 +449,10 @@ archive URL. `update()` then:
 Managed items are `index.js`, `client.js`, `cordis.patch.yml`, `icon.svg`,
 `README.md`, `README.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
 `CODE_OF_CONDUCT.md`, `SECURITY.md`, `LICENSE`, `package.json`,
-`Update-ArchiveCleaner.ps1`, `Update-ArchiveCleaner.cmd`, and
-`scripts/update-standalone.mjs`, and the `lib/`, `locale/`, `docs/`
+`scripts/update-standalone.mjs`, and the `lib/`, `locale/`, `docs/`, `updater/`
 directories. `.git/`, `tests/`, `.github/`, and other files under `scripts/`
-in a source checkout are never removed or overwritten. The standalone updater
-does not request an HMR reload: restart or reload DSH after it finishes.
+in a source checkout are never removed or overwritten. The legacy wrapper
+names `Update-ArchiveCleaner.ps1` and `Update-ArchiveCleaner.cmd` stay in the
+managed-file list only so an update deletes stale copies from older
+installations. The updater does not request an HMR reload: restart or reload
+DSH after it finishes.

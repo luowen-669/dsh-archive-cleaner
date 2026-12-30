@@ -23,7 +23,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Batch cleanup:** the sidebar footer shows **Clean archived** with a live archived count. The dialog lists title, short ID, update time, log size, and availability. It supports select-all, clear-selection, per-row toggles, a keyboard focus trap, `Esc` to go back or close, and focus restoration.
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
-- **Standalone updater (the only update path):** double-clicking `Update-ArchiveCleaner.cmd` opens its own window: it checks the latest GitHub release, shows the release notes and asks whether to update when a newer version exists, then downloads, verifies, backs up, and replaces the files after **Update to vX**, and finally shows the backup path and a restart reminder. It needs neither DSH nor an enabled plugin and works with DSH closed or the plugin disabled. A small always-on companion bundle, `dsh-archive-cleaner-updater` (source in `updater/`, no DSH version requirement), stays enabled while the main plugin is disabled and provides the **Plugin update** card on **Settings → Plugins → dsh-archive-cleaner**; the card still runs the same standalone updater script.
+- **Plugin update:** provided by the always-on companion bundle `dsh-archive-cleaner-updater` (source in `updater/`, no DSH version requirement). It stays enabled while the main plugin is disabled and shows the **Plugin update** card on **Settings → Plugins → dsh-archive-cleaner**; when a newer release is found a confirmation dialog opens before the update script runs.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
@@ -74,39 +74,18 @@ plugin_manager action=install_bundle target=<absolute repo path>/updater
 
 The Plugins list then shows `dsh-archive-cleaner-updater`; keep it enabled. `dsh-archive-cleaner` itself can be turned off at any time.
 
-### Updating the plugin (standalone updater)
+### Updating the plugin
 
-The standalone updater is the only update path. It does not need DSH to be running or the plugin to be enabled. **With DSH closed or the plugin disabled**, double-click `Update-ArchiveCleaner.cmd` in the installation directory: its own window checks automatically, shows the installed version, the new version and the release notes, and asks whether to update; only **Update to vX** runs the update. A completion dialog then shows the backup path and a restart reminder.
+The update entry is provided by the always-on companion bundle `dsh-archive-cleaner-updater`, independently of whether the main plugin is enabled:
 
-When the always-on companion bundle `dsh-archive-cleaner-updater` is enabled (separately from the main plugin), **Settings → Plugins → dsh-archive-cleaner** shows the **Plugin update** card even while the main plugin is disabled: clicking **Check for updates / Check again** makes the companion's Host start a child process running `scripts/update-standalone.mjs --json --check` in the main plugin directory through `POST /archive-cleaner/standalone-update`. When a newer release is found, a confirmation dialog opens with the installed version, target version, and release notes; **Update now** runs the update, while **Not now** closes the dialog and leaves the "available" badge and run button on the card. Neither the main plugin nor the companion downloads, validates, or replaces anything itself. When the companion is not installed or is disabled, or the main plugin cannot load at all, the card is absent; use the standalone window entry directly:
+1. Keep `dsh-archive-cleaner-updater` enabled (the main `dsh-archive-cleaner` plugin may be off).
+2. Open **Settings → Plugins → dsh-archive-cleaner**. Its detail page shows the **Plugin update** card at the bottom; clicking **Check for updates / Check again** makes the companion's Host start a child process running `scripts/update-standalone.mjs --json --check` in the main plugin directory through `POST /archive-cleaner/standalone-update`.
+3. When a newer release is found a confirmation dialog opens with the installed version, target version, and release notes; **Update now** runs the update, while **Not now** closes the dialog and leaves the "available" badge and run button on the card.
+4. Restart or reload DSH after the update finishes.
 
-The check uses the GitHub API first; when the anonymous quota is exhausted (HTTP 403/429) it retries with `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`, and without a token falls back to the `/releases/latest` redirect and then the releases Atom feed. A rate-limited or failed API archive download falls back to the codeload tag archive URL.
-
-**Windows (double-click):** run `Update-ArchiveCleaner.cmd` in the installation or source directory; it opens the standalone updater window (check, confirmation, update, and result all happen there).
-
-**Windows (command line, with optional arguments):**
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1 -Check
-powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1
-powershell -ExecutionPolicy Bypass -File .\Update-ArchiveCleaner.ps1 -Dir D:\path\to\dsh-archive-cleaner
-```
-
-The PowerShell launcher looks for `DSH_NODE_EXECUTABLE`, then `node` on `PATH`, then the default `DeepSeek Harness.exe` (run with `ELECTRON_RUN_AS_NODE=1`).
-
-**Any OS with Node.js:**
-
-```sh
-node scripts/update-standalone.mjs --check
-node scripts/update-standalone.mjs
-node scripts/update-standalone.mjs --dir /path/to/dsh-archive-cleaner --json
-```
-
-- The default target is the directory above the script; `--dir` / `-Dir` points at another installation. `--version x.y.z` / `-Version x.y.z` only accepts the latest GitHub release version.
-- It talks only to the fixed `luowen-669/dsh-archive-cleaner` GitHub Releases API and source archive URLs and accepts no user-supplied URL or file path. Anonymous GitHub API calls are limited to 60 per hour.
-- It validates the package name `dsh-archive-cleaner`, a version equal to the release tag, the presence of `engines.dsh` and required files, and that the archive has no absolute paths, `..`, or symbolic links. It then backs up the current managed files to `$DSH_HOME/dsh-archive-cleaner/backups/<from>-to-<to>-<timestamp>/` (default `~/.dsh/...`), replaces them (including the updater's own files), and rolls back automatically on failure.
-- A cross-process lock in the OS temp directory is keyed by the resolved installation path: when two updaters run together, the later one gets `update-in-progress` and writes nothing; locks left by a dead process or older than 30 minutes are taken over. Backups are not deleted automatically.
-- Restart or reload DSH afterwards. If the new version still declares incompatibility with the current DSH, the plugin stays skipped while the files are updated, and the updater can be run again at any time.
+- It talks only to the fixed `luowen-669/dsh-archive-cleaner` GitHub Releases API and source archive URLs and accepts no user-supplied URL or file path. The check uses the GitHub API first; on HTTP 403/429 it retries with `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`, then falls back to the `/releases/latest` redirect and the releases Atom feed. A rate-limited or failed API archive download falls back to the codeload tag archive URL.
+- Before replacing anything it backs up managed files to `$DSH_HOME/dsh-archive-cleaner/backups/<from>-to-<to>-<timestamp>/` (default `~/.dsh/...`), replaces them, and rolls back automatically on failure. A cross-process lock in the OS temp directory is keyed by the installation path: a second concurrent updater gets `update-in-progress` and writes nothing. Backups are not deleted automatically.
+- When the companion is not installed or is disabled the card is hidden; you can still run `node scripts/update-standalone.mjs --dir <main plugin dir> --check` (omit `--check` to update) from the main plugin directory.
 
 ## Usage
 
