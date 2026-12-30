@@ -8,6 +8,27 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.3.3] - 2026-12-30
+
+### Fixed
+
+- The in-DSH update entries (plugin detail page card, sidebar dialog) and the
+  standalone updater could run at the same time: the in-plugin updater's
+  `busy` flag is per process/instance, so the standalone CLI or a second
+  standalone process did not see an update already in progress and could
+  replace the installation concurrently. `lib/updater.js` now takes a lock
+  file in the OS temp directory keyed by the resolved installation path
+  before checking, downloading, or replacing anything. A second updater on
+  the same installation fails with `update-in-progress` (HTTP 409 in the
+  UI); a lock left by a dead process or older than 30 minutes is taken over,
+  and the owner removes its own lock by token in `finally`.
+- Because the lock lives in `createUpdater()`, every entry shares it: the
+  detail-page card, the sidebar dialog, the HTTP routes, and the standalone
+  Node CLI / PowerShell launcher. After one entry finishes, another entry
+  checks the installed version and reports `up-to-date` without writing.
+- New updater test covers a live foreign lock refusal and stale-lock
+  takeover. Test count is now 45. Version and diagnostics report `1.3.3`.
+
 ## [1.3.2] - 2026-12-30
 
 ### Fixed
@@ -284,7 +305,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.3
 [1.3.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.2
 [1.3.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.1
 [1.3.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.3.0
