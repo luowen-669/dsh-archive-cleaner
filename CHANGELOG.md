@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-30
+
+### Changed
+
+- Rewrote the Chinese and English plugin-page overview in plain language:
+  removed the internal “cold agent” note, corrected how occupied archived
+  sessions are handled, and explained where the built-in upgrade button and
+  version recheck appear.
+- Simplified the README for users. The npm section now names the complete
+  package and uses **Plugins** in the main sidebar; maintainer publishing
+  instructions and the separate update section were removed.
+- Replaced the duplicated source-install and update instructions with one
+  concise **Install from GitHub** procedure. Removed the accessibility feature
+  bullet and retained accessibility behavior in contributor documentation.
+- Removed the two resident-agent deep dives and the development/testing section
+  from the README overview. Their technical material remains in
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and
+  [CONTRIBUTING.md](CONTRIBUTING.md).
+- Version and diagnostics report `1.6.5`.
+
 ## [1.6.4] - 2026-12-30
 
 ### Changed
@@ -521,7 +541,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.4...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/compare/v1.6.5...HEAD
+[1.6.5]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.5
 [1.6.4]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.4
 [1.6.3]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.3
 [1.6.2]: https://github.com/luowen-669/dsh-archive-cleaner-luowen/releases/tag/v1.6.2

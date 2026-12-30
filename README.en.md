@@ -10,77 +10,46 @@ Repository: <https://github.com/luowen-669/dsh-archive-cleaner-luowen>
 
 ---
 
-Archiving in DSH hides a session from the main list; its logs, attachment references, and registry entries remain on disk. This plugin adds a guarded permanent-delete path for **archived** sessions through three entrances that share one Host implementation:
+Archiving in DSH only hides a session from the main list; its logs, attachments, and records remain on disk. This plugin permanently deletes archived sessions through three entry points: batch cleanup from the sidebar, the archived row's “…” menu, and the `archived_sessions` agent tool.
 
-1. a batch cleanup dialog opened from the sidebar footer;
-2. a red **Delete permanently…** item on archived session context menus;
-3. an `archived_sessions` agent tool with `list` and `delete` actions.
-
-> Permanent deletion cannot be undone. Only archived sessions are accepted; on DSH 0.4 a resident or running archived session is first stopped and released by the Host's deletion flow before it is removed, except the session that is executing the request itself. The red confirmation screen puts initial focus on the safe **Back** action.
+> Deletion is irreversible, and nothing is written before you confirm on the red confirmation screen, whose initial focus is on **Back**. The session handling the current request is kept. Archived sessions that are still in use are released first when possible and skipped otherwise.
 
 ## Features
 
 - **Batch cleanup:** the sidebar footer shows **Clean archived** with a live archived count. The dialog lists title, short ID, update time, log size, and availability. It supports select-all, clear-selection, per-row toggles, a keyboard focus trap, `Esc` to go back or close, and focus restoration.
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
-- **Plugin update:** after installing from npm, DSH's own plugin manager checks and updates it (the same mechanism as the QQ bot); no standalone updater or companion bundle ships anymore.
+- **Plugin updates:** after installation from npm, DSH's built-in plugin manager checks for and installs updates; no separate updater or companion bundle is included.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
-- **Accessible interaction:** semantic dialog and checkboxes, `aria-disabled` rows with associated reasons, a persistent live region, `aria-busy`, indeterminate progress, focus restoration, reduced-motion support, and AA-oriented mixed status colors for both DSH themes.
 
 ## Installation
 
-### From npm (built-in updates)
+### Install from npm
 
 ```sh
 dsh plugin --profile desktop add dsh-archive-cleaner-luowen
 ```
 
-Use the full hyphenated package name; `dsh-archive-cleaner` belongs to another publisher. npm installs need no updater helper: DSH checks the registry and updates from **Settings → Plugins → dsh-archive-cleaner-luowen**. A newer version must first be published.
+Install using the full package name `dsh-archive-cleaner-luowen`. After installing from npm, no separate updater is required: open **Plugins** in DSH's sidebar and select **Archived session cleaner**. DSH's built-in plugin manager checks for and installs updates. When a newer version is available, an upgrade button appears on this page; if it is not shown, open **Version information** to check again.
 
-Maintainer releases: bump the version in `package.json` and update `CHANGELOG.md`, commit, then push the matching `v*` tag. `.github/workflows/release.yml` runs the checks, packs the tarball, publishes through npm trusted publishing (GitHub Actions OIDC), and creates the GitHub Release after npm exposes the new version. No npm publishing token is stored in the repository or GitHub Secrets.
+### Install from GitHub
 
-### From a source checkout
+1. Clone the repository:
 
-Requires the DSH desktop app `0.4.0-rc.2` and Node.js `22.13+`. Runtime code uses Node built-ins only: there are no npm dependencies to install and no build step.
+   ```sh
+   git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
+   ```
 
-### From a source checkout (verified in the live desktop app)
+2. Note the absolute path of the cloned directory, for example `D:/src/dsh-archive-cleaner-luowen`.
+3. Open **Plugins → Add plugin** in DSH's sidebar and select that directory, or ask the agent to run:
 
-```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
-```
+   ```text
+   plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
+   ```
 
-Note the absolute checkout path, for example `D:/src/dsh-archive-cleaner-luowen`. Then either:
-
-1. open **Plugins → Add plugin** in DSH and select that local directory; or
-2. ask the agent to call the plugin-manager tool:
-
-```text
-plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
-```
-
-A successful install reports `application: "applied"` and `enabled: true`. **Clean archived** appears at the bottom of the sidebar and `archived_sessions` appears in the model's tool list.
-
-> **DSH 0.4 no longer needs a restart for deletion.** The Host's `workspaceRegistry.deleteSession()` dispatches `workspace/session-stop` for the whole deletion set, waits for holders to release, and takes the write locks itself; the legacy DSH 0.3 manual path retains the “restart once after first installing” limitation.
-
-### From a GitHub Release
-
-Every `v*` tag runs the [release workflow](.github/workflows/release.yml), which executes the tests and attaches `dsh-archive-cleaner-luowen-<version>.tgz` plus `SHA256SUMS`. The archive is a standard npm-pack artifact containing Host, Client, locales, icon, README, and LICENSE, without tests or repository automation. If your DSH version supports installing from a local archive or URL, use the release asset as the install target. Installing from a checked-out directory is the path exercised against the live desktop app.
-
-### Reloading a linked development checkout
-
-```text
-plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
-```
-
-The Host reloads and the Client receives new code over HMR. The owning-handle map is shared per Agent registry, so a reloaded instance still releases Agents that were resident before the reload.
-
-### Updating the plugin
-
-After installing from npm, updates are handled by DSH's built-in plugin manager, the same mechanism as the QQ bot: open **Settings → Plugins → dsh-archive-cleaner-luowen**, check for a newer version in the version area, and update (a newer version must first be published). Follow the plugin manager's restart or reload prompt when needed.
-
-The plugin no longer contains any update check, download, or replace code, and no longer provides a standalone updater, companion bundle, or update HTTP route.
+4. After installation, **Clean archived** appears at the bottom of the sidebar and `archived_sessions` appears in the model's tool list.
 
 ## Usage
 
@@ -135,25 +104,6 @@ Archived rows have a red **Delete permanently…** item; unarchived rows do not.
 | Unarchived, pending, write-handle/open-handle owner | Unarchived rows are skipped; write-lock conflicts are refused by the Host before any write on DSH 0.4 |
 | The session executing this delete request | Always skipped as `session-live`; the current Agent is not interrupted |
 | Backups, snapshots, and exports outside DSH's active stores | Never touched |
-
-### Archived agents that are still resident (DSH 0.4)
-
-On DSH 0.4, `workspaceRegistry.deleteSession(id)` first dispatches `workspace/session-stop` for the whole deletion set (the root plus its subagent and side-conversation descendants), waits up to `deleteReleaseTimeoutMs`, then takes each member's persistence write lock, removes stored history, drops the members from workspace accounting, the archive/pin sets, and the header index, and announces `workspace/session-deleted`. The plugin's Agent and the built-in listeners respond to the stop request and release the handles they own.
-
-- Running or idle archived agent → stopped and released by the Host, then deleted.
-- Stop timeout or a member still held by another process → refused before any write and reported per row as `session-busy`; files and registry state stay intact.
-- The session executing this request → skipped as `session-live` before the Host is called.
-- Backend without delete support (`capabilities().delete === false`) → skipped as `delete-unsupported`.
-
-### Archived agents that are still resident (DSH 0.3 fallback path)
-
-When DSH archives a just-finished session it hides the session but does not necessarily destroy the idle resident agent, whose log write handle may still be open. The Web controller calls `ctx.agents.create/resume` but keeps only `handle.agent`; the owner-only `handle.dispose` is otherwise lost.
-
-At activation this plugin wraps the public `AgentRegistry` methods `create`, `resume`, and `createFromData`, records each returned `AgentHandle`, and restores the original methods on unload. If the deletion target is archived, its agent reports `status === 'idle'`, and its owning handle is tracked, the plugin first awaits `handle.dispose()`. That is the owner's own teardown: cancel, wait for quiescence, close the write handle, detach from live Session/Agent registries, and release the scope. Disk deletion starts only after the references disappear.
-
-- Running → always refused as `session-live`; the plugin does not preempt user work.
-- Idle with a tracked handle → released automatically, then deleted; the row reports `releasedResident: true`.
-- Idle legacy agent loaded before the plugin → no owned handle exists, so it is conservatively refused; one restart makes it cold.
 
 ### Why attachment reclamation is conservative
 
@@ -223,28 +173,6 @@ Three routes are registered on DSH `webServer`, removed when the plugin unloads,
 - The DSH 0.4 primary path relies only on public contracts: `workspaceRegistry.deleteSession()`, `sessionPersistence.capabilities()/stat()`, `sessionQuery.listSessions()/readSession()/readTitle()`, `workspace/session-deleted`, `webServer.register()`, and `tools.register()`. Projection-cache sweeping and query hot-cache invalidation remain best-effort probes (`sessionProjectionCache.table`, `sessionQuery._observations/_db`); their absence degrades to a warning and never undoes the Host's deletion. The 0.3 `detachSession`, `setState/enqueueOperation`, and `AgentHandle.dispose` probes live only on the fallback path.
 - The DSH desktop app has not been exercised on macOS/Linux. Core, Host fake, and Client contract tests run on Linux and Windows with Node 22/24 in CI. Light theme has not been screenshot-reviewed screen by screen, but CSS is token-based plus `color-mix()`, with no fixed palette except the original icon.
 - After a DSH upgrade, run `npm run check`, inspect `/archive-cleaner/diagnostics` in the live profile, and verify the Host deletion flow, stop listeners, and attachment GC with one temporary archived session. Avoid batch-deleting important archives on an unverified release candidate.
-
-## Development and testing
-
-```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
-cd dsh-archive-cleaner-luowen
-npm run check
-```
-
-| Command | Purpose |
-|---|---|
-| `npm run check:syntax` | Parse Host, core, and Client entries with Node |
-| `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 36 tests: core 13, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, registry layout 2 |
-| `npm run check` | All of the above |
-| `npm pack --dry-run` | Inspect publish artifact without publishing |
-
-Tests use only Node built-ins and synthetic sessions under OS temp directories; they never connect to a real DSH home. Coverage includes cascade deletion and shared-attachment retention, exclusive file aliases, derived cache cleanup, five busy refusals, ghost entries, `all`, aborting GC when survivors are unreadable, corrupt-log registry cleanup, traversal-shaped IDs, serialized duplicate deletion, owned idle-agent release, refusal/restoration for running and untracked agents, plus the DSH 0.4 `deleteSession()` delegation, descendant-only attachment reclamation, delegating a running archived session to the Host, refusing the current session to delete itself, stop-timeout skipping, corrupt-log scanning, and `all` batch semantics. HTTP same-origin/method/protocol-header/media-type/size/shape rules, tool/core consistency, bilingual dictionary key/placeholder parity, focus/ARIA/color static constraints, and nine result-classification regressions are also covered.
-
-The live acceptance record on DSH `0.3.0-rc.5` dark desktop covered opening and dismissing the dialog, select-all and partial selection, `Esc` back/close, focus restoration, archived-only context-menu item, scoped single-session dialog, and a real delete of a synthetic idle archived fixture: green success, directory/checkpoint/registry removed, footer count updated live, original archived logs unchanged. The DSH 0.4 path is covered by Host-double contract tests; live acceptance after loading must be run in the target profile.
-
-Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

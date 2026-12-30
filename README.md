@@ -10,75 +10,46 @@
 
 ---
 
-DSH 的“归档”只是把会话从主列表隐藏，日志、附件和登记仍然留在磁盘。本插件为归档会话增加一条受保护的永久删除链路：侧栏批量清理、归档行右键单条清理，以及给智能体调用的 `archived_sessions` 工具。三个入口共用同一套 Host 核心，因此校验、清理范围、并发串行化和结果报告完全一致。
+DSH 的“归档”只会把会话从主列表隐藏，日志、附件和登记仍占用磁盘。本插件用于永久删除已归档会话，提供三种入口：侧栏批量清理、已归档行的“…”菜单，以及供智能体调用的 `archived_sessions` 工具。
 
-> 永久删除没有撤销。插件只接受已经归档的会话；在 DSH 0.4 上，仍在驻留或运行中的归档会话由宿主的删除流程先停止并释放其 Agent 再删除，正在执行本次请求的会话除外。界面会在真正写入前显示红色确认页，默认焦点停在 **返回**。
+> 删除不可撤销，确认前不会写入任何数据。界面会先显示红色确认页，默认焦点停在 **返回**。正在处理当前请求的会话会被保留；仍被占用的已归档会话会先尝试释放，无法释放时跳过。
 
 ## 能做什么
 
 - **侧栏批量清理**：底部新增带垃圾桶图标的 **清理已归档**，数字实时等于归档数量。弹窗列出标题、短 ID、更新时间、日志大小、运行/不可读状态；支持全选、取消全选、逐行勾选、键盘焦点陷阱、`Esc` 回退与焦点归还。
 - **单条清理**：只给已归档会话的右键 / “…”菜单增加红色 **永久删除…**，复用同一个确认与结果流程；未归档行不显示。
 - **给智能体使用**：`archived_sessions` 支持 `list`、指定 `sessionIds` 或 `all` 批量删除，返回面向模型的文本和机器可读的逐项摘要。
-- **插件更新**：通过 npm 安装后由 DSH 插件管理器内置检查和更新（与 QQ 机器人相同的机制）；不再自带独立更新器或伴随更新包。
+- **插件更新**：从 npm 安装后，由 DSH 插件管理器内置检查和安装更新；不再附带独立更新器或伴随更新包。
 - **一次删干净**：会话目录、投影缓存、持久化/查询热缓存、工作区登记、归档/置顶集合、仅被这些会话引用的托管附件，以及相应的派生图片缓存。
 - **该保留的坚决保留**：未归档会话、与其他存活会话共享的附件、DSH 活跃存储之外的备份都不会被这次操作触碰。
 - **结果不说谎**：全部成功、仅清掉幽灵登记、部分失败、部分跳过、全部跳过、成功但有残留警告分别呈现；超时/断网标成“结果未知”，引导先重新读取列表，而不是把未收到响应当成确定失败。
-- **可无障碍操作**：语义化对话框与复选框、`aria-disabled` 加原因关联、常驻读屏播报区域、`aria-busy`、不确定进度条、危险色向主文字色混色以满足对比度，支持 `prefers-reduced-motion` 和明暗主题 token。
 
 ## 安装
 
-### 从 npm 安装并更新
+### 从 npm 安装
 
 ```sh
 dsh plugin --profile desktop add dsh-archive-cleaner-luowen
 ```
 
-请使用包含连字符的完整新包名，不要用已被他人占用的 `dsh-archive-cleaner`。npm 安装不需要任何更新助手；在 **设置 → 插件 → dsh-archive-cleaner-luowen** 的版本信息区域由 DSH 内置检查并更新。发布新版后才能检查到新版。
+安装时使用完整包名 `dsh-archive-cleaner-luowen`。通过 npm 安装后，不需要另行安装更新助手：在 DSH 侧栏打开 **插件**，选择 **已归档会话清理**，更新由 DSH 插件管理器内置检查和安装。若有新版本，本界面会显示升级按钮；若未显示，请在 **版本信息** 中重新检查。
 
-维护者发版：更新 `package.json` 版本号与 `CHANGELOG.md`，提交后推送匹配的 `v*` 标签。`.github/workflows/release.yml` 会测试并打包，再通过 npm trusted publishing（GitHub Actions OIDC）发布到 npm，等新版本在 registry 可读后创建 GitHub Release。仓库和 GitHub Secrets 都不保存 npm 发布 token。
+### 从 GitHub 上安装
 
-### 从源码安装
+1. 克隆仓库：
 
-要求 DSH 桌面版 `0.4.0-rc.2` 及 Node.js `22.13+`。运行时只用 Node 内置模块，不需要安装任何 npm 依赖，也没有构建步骤。
+   ```sh
+   git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
+   ```
 
-### 从源码目录安装（已实机验证）
+2. 记下克隆后目录的绝对路径，例如 `D:/src/dsh-archive-cleaner-luowen`。
+3. 在 DSH 侧栏打开 **插件 → 添加插件**，选择该目录；或让智能体执行：
 
-```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
-```
+   ```text
+   plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
+   ```
 
-记下克隆后的绝对路径，例如 `D:/src/dsh-archive-cleaner-luowen`。然后任选其一：
-
-1. 在 DSH 的 **插件 → 添加插件** 中选择这个本地目录；
-2. 或让智能体调用插件管理工具：
-
-```text
-plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
-```
-
-成功时返回 `application: "applied"`、`enabled: true`。侧栏底部会出现 **清理已归档**，模型工具表会出现 `archived_sessions`。
-
-> **DSH 0.4 不再需要为删除而重启。** 宿主的 `workspaceRegistry.deleteSession()` 会对整个删除集合派发 `workspace/session-stop`、等待占用者释放并取写锁；其下的旧版（0.3）手工路径仍保留“首次安装后重启一次”的限制。
-
-### 从 GitHub Release 安装
-
-每个 `v*` 标签会触发 [发布工作流](.github/workflows/release.yml)，自动跑测试并附上 `dsh-archive-cleaner-luowen-<version>.tgz` 与 `SHA256SUMS`。该归档是标准 npm pack 产物，包含 Host、Client、语言包、图标、README 与 LICENSE，不包含测试和仓库配置。若当前 DSH 版本支持从本地归档或 URL 安装插件，可直接把 Release 资产作为安装目标；本地目录安装是上面已实机验证的路径。
-
-### 从本地目录更新
-
-开发时 profile 链接到源码目录。修改源码后重新加载：
-
-```text
-plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
-```
-
-Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent 注册表共享，重载后仍能释放在重载前就已驻留的 Agent。
-
-### 更新插件
-
-通过 npm 安装后，更新由 DSH 插件管理器内置完成，与 QQ 机器人同一机制：打开 **设置 → 插件 → dsh-archive-cleaner-luowen**，在版本信息区域检查新版本并点击更新（上游发布新版后才能检查到）。需要重启或重载 DSH 时按插件管理器提示操作。
-
-插件本身不再包含任何更新检查、下载或替换代码，也不再提供独立更新器、伴随更新包或更新 HTTP 路由。
+4. 安装成功后，侧栏底部会出现 **清理已归档**，模型工具列表中会出现 `archived_sessions`。
 
 ## 使用
 
@@ -139,25 +110,6 @@ Host 重载后 Client 会通过 HMR 收到新代码。归属句柄表按 Agent �
 | 未归档、未落盘、写句柄/打开句柄占用 | 未归档逐项跳过；写锁冲突在 DSH 0.4 由宿主在任何写入前拒绝 |
 | 正在执行本次删除请求的会话 | 始终跳过 `session-live`，不中断当前 Agent |
 | DSH 活跃存储之外的备份/镜像/导出 | 不触碰 |
-
-### 已归档但仍在内存里的 Agent（DSH 0.4）
-
-DSH 0.4 在 `workspaceRegistry.deleteSession(id)` 内先对整个删除集合（根与会话派生的子代理/侧会话）派发 `workspace/session-stop`，最多等待 `deleteReleaseTimeoutMs`，然后为每个成员获取持久化写锁并删除存储历史，最后从工作区账户、归档/置顶集合和头索引中移除，并广播 `workspace/session-deleted`。插件的 Agent 与内置监听器负责响应停止请求并释放各自持有的句柄。
-
-- 运行中或空闲的已归档 Agent → 由宿主停止并释放后删除。
-- 停止超时或成员仍被其他进程持有 → 宿主在写入前拒绝，插件逐项报告 `session-busy`，文件与登记保持原样。
-- 正在执行本次请求的会话 → 插件在调用宿主前直接跳过 `session-live`。
-- 后端不支持删除（`capabilities().delete === false`）→ 跳过 `delete-unsupported`。
-
-### 已归档但仍在内存里的空闲 Agent（DSH 0.3 回退路径）
-
-DSH 归档刚结束的会话时只隐藏它，并不会自动销毁驻留的空闲 Agent，因此日志写句柄可能仍开着。Web 控制器调用 `ctx.agents.create/resume` 后只保留了 `handle.agent`，丢弃了所有者才有的 `handle.dispose`。
-
-本插件在启用时包装 `AgentRegistry` 的 `create`、`resume`、`createFromData` 三个公共入口，记录返回的 `AgentHandle`，卸载时恢复原方法。删除目标若是**已归档、`status === 'idle'` 且记录了归属句柄**的 Agent，就先 `await handle.dispose()`：取消、等待静默、关闭写句柄、从活 Session/Agent 注册表移除、释放作用域；确认引用真的消失后才删磁盘。
-
-- 运行中 → 始终拒绝 `session-live`，不抢占用户任务。
-- 空闲且句柄已跟踪 → 自动释放后删除，结果显示 `releasedResident: true`。
-- 空闲但 Agent 比插件加载更早驻留 → 无归属句柄，保守拒绝，重启一次后自然变冷。
 
 ### 附件回收为什么是保守的
 
@@ -239,33 +191,6 @@ curl --cookie "<your-dsh-session-cookie>" http://127.0.0.1:<port>/archive-cleane
 - DSH 0.4 主路径只依赖公开契约：`workspaceRegistry.deleteSession()`、`sessionPersistence.capabilities()/stat()`、`sessionQuery.listSessions()/readSession()/readTitle()`、`workspace/session-deleted`、`webServer.register()` 与 `tools.register()`。投影缓存清扫与查询热缓存失效仍是尽力而为的内部探测（`sessionProjectionCache.table`、`sessionQuery._observations/_db`），缺失时降级为警告，不影响宿主已完成的删除；0.3 的 `detachSession`、`setState/enqueueOperation`、`AgentHandle.dispose` 只存在于回退路径。
 - 未在 macOS/Linux 的 DSH 桌面上实机运行；纯核心、Host 替身与 Client 契约测试在 CI 的 Linux/Windows 上覆盖 Node 22/24。浅色主题未逐屏截图，但 CSS 以语义 token 与 `color-mix()` 表达，不包含固定调色板（原创图标除外）。
 - DSH 升级后先跑 `npm run check`，再在实际安装的 profile 中观察 `/archive-cleaner/diagnostics`，并用一个临时归档会话验证宿主删除流程、停止监听器与附件回收。不要在没有回归验证的新 DSH 版本上直接对重要归档执行批量删除。
-
-## 开发与测试
-
-```sh
-git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
-cd dsh-archive-cleaner-luowen
-npm run check
-```
-
-| 命令 | 作用 |
-|---|---|
-| `npm run check:syntax` | 用 Node 解析 Host、核心与 Client 三个入口 |
-| `npm run check:manifest` | 发布清单审计：包元数据、导出路径、社区文件、本地 Markdown 链接、LF、隐私路径残留 |
-| `npm test` | 36 个测试：核心 13、Host 6、Client 契约与结果分类 6、DSH 0.4 官方删除路径 9、registry 布局 2 |
-| `npm run check` | 以上全部 |
-| `npm pack --dry-run` | 检查最终发布包内容，不写入 registry |
-
-测试只使用 Node 内置模块和操作系统临时目录里的合成会话，不连接真实 `.dsh`。覆盖范围包括级联删除与共享附件保留、独占文件别名回收、派生缓存清理、五种占用拒绝、幽灵条目、批量 `all`、存活会话不可读时放弃附件回收、损坏日志清理、路径穿越防御、并发重复删除串行、空闲 Agent 经句柄释放、运行中/未跟踪 Agent 拒绝与包装恢复，以及 DSH 0.4 的 `deleteSession()` 委托、子代理后代回收、运行中归档会话委托宿主停止、当前会话自删拒绝、停止超时跳过、损坏日志与 `all` 批量语义；另外覆盖 HTTP 同源/方法/协议头/媒体类型/大小/形状、工具调用与核心一致性、双语字典键与占位符、焦点/ARIA/颜色静态约束，以及九类结果分类回归。
-
-实机验收记录（DSH `0.3.0-rc.5`，暗色；DSH 0.4 路径由 Host 替身契约测试覆盖，加载后的实机验收需在目标 profile 中执行）：
-
-- 打开、全选、取消全选、单行切换、`Esc` 返回列表/关闭、焦点归还脚部按钮。
-- 已归档行菜单显示红色入口，未归档行不显示；单行弹窗只包含该会话。
-- 对临时合成、仍在驻留但空闲的已归档会话执行确认删除：结果页绿色“删除完成”，目录/投影缓存/登记消失，侧栏归档数实时下降；其余原归档日志大小与 SHA-256 未变。
-- 重跑通过工具删除另外的临时合成夹具。所有验收夹具都是运行时临时创建、已清理，不随仓库分发。
-
-贡献前请读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。安全问题按 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## 许可证与致谢
 

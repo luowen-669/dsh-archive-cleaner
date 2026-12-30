@@ -26,15 +26,33 @@ test('public package and client module share a name that no local path alias can
   assert.match(fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8'), new RegExp(`^\\s+name: ${main.name}$`, 'm'))
 })
 
-test('plugin-page descriptions keep the npm update mechanism without product comparisons', () => {
+test('plugin-page descriptions are concise, accurate, and explain built-in updates', () => {
   const readMeta = language => JSON.parse(fs.readFileSync(path.join(root, 'locale', `${language}.json`), 'utf8')).meta
   const zh = readMeta('zh')
   const en = readMeta('en')
-  assert.match(zh.description, /更新由 DSH 插件管理器通过 npm 内置检查并更新。/)
-  assert.match(en.description, /Updates are handled by DSH's built-in plugin manager through npm\./)
+  assert.match(zh.description, /仍被占用的已归档会话会先尝试释放，无法释放的会跳过；正在处理当前请求的会话始终保留。/)
+  assert.match(zh.description, /更新由 DSH 插件管理器通过 npm 内置检查并更新。若有更新，本界面会显示升级按钮；若未显示，请在“版本信息”中重新检查。/)
+  assert.match(en.description, /Archived sessions that are still in use are released first when possible; sessions that cannot be released are skipped, and the session handling the current request is always kept\./)
+  assert.match(en.description, /DSH's built-in plugin manager checks for and installs updates through npm\. When an update is available, an upgrade button appears on this page; if it is not shown, open Version information to check again\./)
   for (const meta of [zh, en]) {
     assert.doesNotMatch(meta.description, /QQ|腾讯|Tencent/i)
     assert.doesNotMatch(meta.description, /\bsame mechanism\b|相同/i)
+    assert.doesNotMatch(meta.description, /\bcold\b|natural(ly)? cold|变冷|安装后重启一次/)
+  }
+})
+
+test('README overview keeps only user-facing installation and usage guidance', () => {
+  const zh = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
+  const en = fs.readFileSync(path.join(root, 'README.en.md'), 'utf8')
+  assert.match(zh, /### 从 npm 安装/)
+  assert.match(zh, /### 从 GitHub 上安装/)
+  assert.match(en, /### Install from npm/)
+  assert.match(en, /### Install from GitHub/)
+  for (const retired of ['维护者发版', '从 GitHub Release', '从本地目录更新', '### 更新插件', '可无障碍操作', '已归档但仍在内存里的 Agent', '## 开发与测试', '设置 → 插件', '自然变冷']) {
+    assert.equal(zh.includes(retired), false, `README.md must not contain ${retired}`)
+  }
+  for (const retired of ['Maintainer releases', 'From a GitHub Release', 'Reloading a linked development checkout', 'Updating the plugin', 'Accessible interaction', 'Archived agents that are still resident', 'Development and testing', 'Settings → Plugins']) {
+    assert.equal(en.includes(retired), false, `README.en.md must not contain ${retired}`)
   }
 })
 
