@@ -8,6 +8,23 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.4.3] - 2026-12-30
+
+### Changed
+
+- Simplified the plugin detail-page update card so it no longer exposes the
+  standalone-updater tooling language: the title is now "Plugin update"
+  instead of "Plugin update (standalone updater)", and the subtitle, confirm
+  body, update button, progress, success, failure, and log labels no longer
+  contain "standalone updater". The bottom hint paragraph that told users to
+  run `Update-ArchiveCleaner.cmd` or `node scripts/update-standalone.mjs` from
+  the card was removed together with its `detail.hint` key and CSS rule.
+- The plugin locale descriptions in both languages now describe the card
+  without the standalone-updater phrasing.
+- Version and diagnostics report `1.4.3`; test count stays 45. This release
+  was prepared in a separate tree so the local installation remains 1.4.2
+  for testing the standalone updater from GitHub.
+
 ## [1.4.2] - 2026-12-30
 
 ### Added
@@ -357,7 +374,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.2...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.3...HEAD
+[1.4.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.3
 [1.4.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.2
 [1.4.1]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.1
 [1.4.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.0
