@@ -8,6 +8,32 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## [1.5.0] - 2026-12-30
+
+### Added
+
+- Companion bundle `dsh-archive-cleaner-updater` under `updater/`. It declares
+  no `engines.dsh` and no DSH peer dependencies, so DSH accepts it on any
+  version; it is installed and enabled separately from the main plugin and
+  keeps running while `dsh-archive-cleaner` is disabled or refused after a
+  major DSH upgrade. The companion owns three things only: the
+  `plugins.detail.section` update card shown on the main plugin's detail page
+  (also when the main plugin is off), the `POST /archive-cleaner/standalone-update`
+  route, and the child-process launch of the main plugin's
+  `scripts/update-standalone.mjs`. The standalone updater remains the only
+  update implementation.
+- The main plugin no longer registers an update card, update route, or update
+  helper; its Host has the three session-cleanup routes and its Client has
+  the three cleanup slots again. `updater/` is a managed directory, so
+  updates delivered by the standalone updater keep the companion current too.
+- New test file `test/updater-bundle.test.mjs` covers the companion's route
+  validation and its client registration; test count is now 46.
+
+### Changed
+
+- Version and diagnostics report `1.5.0`. READMEs and architecture notes
+  describe installing/enabling the companion bundle.
+
 ## [1.4.4] - 2026-12-30
 
 ### Added
@@ -397,7 +423,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.4.4...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archive-cleaner/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.5.0
 [1.4.4]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.4
 [1.4.3]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.3
 [1.4.2]: https://github.com/luowen-669/dsh-archive-cleaner/releases/tag/v1.4.2

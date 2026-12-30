@@ -29,6 +29,7 @@ if (pkg.private === true) fail('private=true would block npm publication if the 
 const requiredPackageFiles = [
   'index.js', 'client.js', 'lib/cleaner.js', 'cordis.patch.yml', 'icon.svg',
   'locale/en.json', 'locale/zh.json', 'README.md', 'LICENSE',
+  'updater/package.json', 'updater/index.js', 'updater/client.js', 'updater/cordis.patch.yml',
 ]
 for (const relative of requiredPackageFiles) if (!exists(relative)) fail(`missing runtime file: ${relative}`)
 for (const [specifier, target] of Object.entries(pkg.exports)) {

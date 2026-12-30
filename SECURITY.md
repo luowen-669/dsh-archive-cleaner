@@ -9,7 +9,8 @@ issues even when they are not remote-code-execution vulnerabilities.
 
 | Version | Supported | Runtime baseline |
 |---|---|---|
-| 1.4.4 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.5.0 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.4.4 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: updater card lived inside the main plugin) |
 | 1.4.3 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: standalone updater had no own window) |
 | 1.4.2 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: card wording) |
 | 1.4.1 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: no update confirmation dialog) |

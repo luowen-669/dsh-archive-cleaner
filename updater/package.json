@@ -1,0 +1,23 @@
+{
+  "name": "dsh-archive-cleaner-updater",
+  "version": "1.0.0",
+  "description": "Update entry for dsh-archive-cleaner. It stays enabled while the main plugin is disabled and declares no DSH version requirement, so it can still offer the update card after a major DSH upgrade.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "license": "MIT"
+}

@@ -8,9 +8,6 @@
  */
 
 import { createArchiveCleaner } from './lib/cleaner.js'
-import { spawn } from 'node:child_process'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 export const name = 'archive-cleaner'
 export const inject = [
@@ -26,63 +23,9 @@ const ROUTE = {
   state: '/archive-cleaner/state',
   delete: '/archive-cleaner/delete',
   diagnostics: '/archive-cleaner/diagnostics',
-  standaloneUpdate: '/archive-cleaner/standalone-update',
 }
 const PROTOCOL_HEADER = 'x-dsh-archive-cleaner'
 const MAX_BODY_BYTES = 64 * 1024
-const PACKAGE_ROOT = path.dirname(fileURLToPath(import.meta.url))
-const UPDATER_SCRIPT = path.join(PACKAGE_ROOT, 'scripts', 'update-standalone.mjs')
-const UPDATER_LOG_LIMIT = 256 * 1024
-const UPDATER_TIMEOUT_MS = 330000
-
-/**
- * Run the standalone updater as a separate process. The plugin only launches
- * the script that is also the folder-level entry point; no update logic, HTTP
- * client, or file replacement lives in the Host plugin.
- * @param {boolean} check
- * @returns {Promise<{exitCode: number | null, json: any, log: string}>}
- */
-function runStandaloneUpdater(check) {
-  return new Promise((resolve) => {
-    const args = [UPDATER_SCRIPT, '--dir', PACKAGE_ROOT, '--json']
-    if (check) args.push('--check')
-    let child
-    try {
-      child = spawn(process.execPath, args, {
-        cwd: PACKAGE_ROOT,
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsHide: true,
-      })
-    } catch (error) {
-      resolve({ exitCode: null, json: null, log: `Could not start the standalone updater: ${error instanceof Error ? error.message : String(error)}` })
-      return
-    }
-    let stdout = ''
-    let stderr = ''
-    let settled = false
-    const finish = (value) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      resolve(value)
-    }
-    const timer = setTimeout(() => {
-      try { child.kill() } catch { /* already exited */ }
-      finish({ exitCode: null, json: null, log: `${stderr}\nThe standalone updater did not finish within ${Math.round(UPDATER_TIMEOUT_MS / 1000)} seconds.` })
-    }, UPDATER_TIMEOUT_MS)
-    if (typeof timer.unref === 'function') timer.unref()
-    child.stdout.on('data', (chunk) => { stdout = (stdout + chunk.toString('utf8')).slice(-UPDATER_LOG_LIMIT) })
-    child.stderr.on('data', (chunk) => { stderr = (stderr + chunk.toString('utf8')).slice(-UPDATER_LOG_LIMIT) })
-    child.on('error', (error) => finish({ exitCode: null, json: null, log: `${stderr}\n${error instanceof Error ? error.message : String(error)}` }))
-    child.on('close', (code) => {
-      let json = null
-      try { json = JSON.parse(stdout.trim()) } catch { /* non-JSON output is reported through log and exit code */ }
-      finish({ exitCode: code, json, log: stderr.trim() })
-    })
-  })
-}
-
 /**
  * @param {string | string[] | undefined} value
  */
@@ -333,7 +276,6 @@ function buildTool(cleaner) {
 export function apply(ctx) {
   const cleaner = createArchiveCleaner(ctx, { logger: ctx.logger ?? console })
   ctx.effect(() => () => cleaner.dispose(), 'archive-cleaner: tracked Agent handles')
-  let updaterRun = null
 
   // Browser-facing same-origin API.
   ctx.inject(['webServer'], (host) => {
@@ -453,67 +395,6 @@ export function apply(ctx) {
           sendJson(response, 200, { ok: true, diagnostics: cleaner.diagnostics() })
         },
       }, 'archive-cleaner.diagnostics')
-
-      register({
-        kind: 'exact',
-        path: ROUTE.standaloneUpdate,
-        handler: async (request, response) => {
-          if (request.method !== 'POST') {
-            response.writeHead(405, { allow: 'POST', 'cache-control': 'no-store' })
-            response.end()
-            return
-          }
-          if (headerText(request.headers[PROTOCOL_HEADER]) !== '1') {
-            sendJson(response, 400, { ok: false, error: 'missing-protocol-header', message: 'Missing archive-cleaner request header.' })
-            return
-          }
-          const contentType = headerText(request.headers['content-type']).toLowerCase()
-          if (!contentType.startsWith('application/json')) {
-            sendJson(response, 415, { ok: false, error: 'unsupported-media-type', message: 'Content-Type must be application/json.' })
-            return
-          }
-          let body
-          try {
-            body = await readJsonBody(request, MAX_BODY_BYTES)
-          } catch (error) {
-            const tooLarge = error?.code === 'BODY_TOO_LARGE'
-            sendJson(response, tooLarge ? 413 : 400, {
-              ok: false,
-              error: tooLarge ? 'body-too-large' : 'invalid-json',
-              message: error instanceof Error ? error.message : String(error),
-            })
-            return
-          }
-          if (body === null || typeof body !== 'object' || Array.isArray(body)) {
-            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'The body must be a JSON object.' })
-            return
-          }
-          if (body.check !== undefined && typeof body.check !== 'boolean') {
-            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'check must be a boolean.' })
-            return
-          }
-          if (updaterRun !== null) {
-            sendJson(response, 409, { ok: false, error: 'update-in-progress', message: 'The standalone updater is already running.' })
-            return
-          }
-          const run = runStandaloneUpdater(body.check === true)
-          updaterRun = run
-          let result
-          try {
-            result = await run
-          } finally {
-            updaterRun = null
-          }
-          if (result.json === null) {
-            sendJson(response, 200, {
-              ok: false, error: 'updater-failed', exitCode: result.exitCode,
-              message: 'The standalone updater did not return a result.', log: result.log,
-            })
-            return
-          }
-          sendJson(response, 200, { ...result.json, exitCode: result.exitCode, log: result.log })
-        },
-      }, 'archive-cleaner.standalone-update')
 
       return () => {
         for (const dispose of disposers.reverse()) {

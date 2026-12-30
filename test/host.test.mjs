@@ -84,18 +84,16 @@ async function invoke(routes, path, options) {
   return { status: res.status, headers: res.headers, json, raw: res.body }
 }
 
-test('Host apply registers four routes, one tool, and cleans all of them up', async (t) => {
+test('Host apply registers three routes, one tool, and cleans all of them up', async (t) => {
   const { routes, tools, cleanups } = await activated(t)
   assert.deepEqual([...routes.keys()].sort(), [
     '/archive-cleaner/delete',
     '/archive-cleaner/diagnostics',
-    '/archive-cleaner/standalone-update',
     '/archive-cleaner/state',
   ])
   assert.deepEqual([...routes.values()].map(entry => entry.label).sort(), [
     'archive-cleaner.delete',
     'archive-cleaner.diagnostics',
-    'archive-cleaner.standalone-update',
     'archive-cleaner.state',
   ])
   assert.equal(tools.length, 1)
@@ -106,30 +104,6 @@ test('Host apply registers four routes, one tool, and cleans all of them up', as
   for (const cleanup of cleanups) cleanup()
   assert.equal(routes.size, 0)
   assert.equal(tools.length, 0)
-})
-
-test('POST standalone-update enforces method, protocol header, media type, and body shape', async (t) => {
-  const { routes } = await activated(t)
-  const get = await invoke(routes, '/archive-cleaner/standalone-update', { method: 'GET' })
-  assert.equal(get.status, 405)
-  assert.equal(get.headers.allow, 'POST')
-
-  const noHeader = await invoke(routes, '/archive-cleaner/standalone-update', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: {},
-  })
-  assert.equal(noHeader.status, 400)
-  assert.equal(noHeader.json.error, 'missing-protocol-header')
-
-  const badType = await invoke(routes, '/archive-cleaner/standalone-update', {
-    method: 'POST', headers: { 'content-type': 'text/plain', 'x-dsh-archive-cleaner': '1' }, body: {},
-  })
-  assert.equal(badType.status, 415)
-
-  const badCheck = await invoke(routes, '/archive-cleaner/standalone-update', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-dsh-archive-cleaner': '1' }, body: { check: 'yes' },
-  })
-  assert.equal(badCheck.status, 400)
-  assert.equal(badCheck.json.error, 'invalid-request')
 })
 
 test('GET state is same-origin, read-only, and reports archive rows without local paths', async (t) => {
@@ -257,7 +231,7 @@ test('diagnostics route reports service shape only', async (t) => {
   const res = await invoke(routes, '/archive-cleaner/diagnostics', { method: 'GET', headers: {} })
   assert.equal(res.status, 200)
   assert.equal(res.json.ok, true)
-  assert.equal(res.json.diagnostics.version, '1.4.4')
+  assert.equal(res.json.diagnostics.version, '1.5.0')
   assert.equal(res.json.diagnostics.registry.available, true)
   assert.equal(res.raw.includes('PRIVATE-TITLE'), false)
   assert.equal(res.raw.includes(sessionId(31)), false)

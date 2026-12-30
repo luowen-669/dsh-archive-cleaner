@@ -23,7 +23,7 @@ Archiving in DSH hides a session from the main list; its logs, attachment refere
 - **Batch cleanup:** the sidebar footer shows **Clean archived** with a live archived count. The dialog lists title, short ID, update time, log size, and availability. It supports select-all, clear-selection, per-row toggles, a keyboard focus trap, `Esc` to go back or close, and focus restoration.
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` accepts `{"action":"list"}`, `{"action":"delete","sessionIds":["session-…"]}`, or `{"action":"delete","all":true}`. It returns readable text plus a structured `summary`.
-- **Standalone updater (the only update path):** double-clicking `Update-ArchiveCleaner.cmd` opens its own window: it checks the latest GitHub release, shows the release notes and asks whether to update when a newer version exists, then downloads, verifies, backs up, and replaces the files after **Update to vX**, and finally shows the backup path and a restart reminder. It needs neither DSH nor an enabled plugin and works with DSH closed or the plugin disabled. When the plugin is loaded, a **Plugin update** card at the bottom of **Settings → Plugins → dsh-archive-cleaner** is just an in-page entry that runs the same script.
+- **Standalone updater (the only update path):** double-clicking `Update-ArchiveCleaner.cmd` opens its own window: it checks the latest GitHub release, shows the release notes and asks whether to update when a newer version exists, then downloads, verifies, backs up, and replaces the files after **Update to vX**, and finally shows the backup path and a restart reminder. It needs neither DSH nor an enabled plugin and works with DSH closed or the plugin disabled. A small always-on companion bundle, `dsh-archive-cleaner-updater` (source in `updater/`, no DSH version requirement), stays enabled while the main plugin is disabled and provides the **Plugin update** card on **Settings → Plugins → dsh-archive-cleaner**; the card still runs the same standalone updater script.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
@@ -64,11 +64,21 @@ plugin_manager action=set_plugin target=include:archive-cleaner enabled=true
 
 The Host reloads and the Client receives new code over HMR. The owning-handle map is shared per Agent registry, so a reloaded instance still releases Agents that were resident before the reload.
 
+### Always-on update entry (dsh-archive-cleaner-updater)
+
+So the main plugin's detail page keeps its **Plugin update** card while the main plugin is disabled, install the `updater/` subdirectory of this repository as a second local bundle and keep it enabled (it declares no DSH version requirement, so a major DSH upgrade does not refuse it):
+
+```text
+plugin_manager action=install_bundle target=<absolute repo path>/updater
+```
+
+The Plugins list then shows `dsh-archive-cleaner-updater`; keep it enabled. `dsh-archive-cleaner` itself can be turned off at any time.
+
 ### Updating the plugin (standalone updater)
 
 The standalone updater is the only update path. It does not need DSH to be running or the plugin to be enabled. **With DSH closed or the plugin disabled**, double-click `Update-ArchiveCleaner.cmd` in the installation directory: its own window checks automatically, shows the installed version, the new version and the release notes, and asks whether to update; only **Update to vX** runs the update. A completion dialog then shows the backup path and a restart reminder.
 
-When the plugin is loaded, **Settings → Plugins → dsh-archive-cleaner** also shows a **Plugin update** card: clicking **Check for updates / Check again** makes the Host start a child process running `scripts/update-standalone.mjs --json --check` through `POST /archive-cleaner/standalone-update`. When a newer release is found, a confirmation dialog opens with the installed version, target version, and release notes; **Update now** runs the update through the same route, while **Not now** closes the dialog and leaves the "available" badge and run button on the card. The plugin itself does not download, validate, or replace anything. When the plugin cannot load the card is absent; use the standalone window entry directly:
+When the always-on companion bundle `dsh-archive-cleaner-updater` is enabled (separately from the main plugin), **Settings → Plugins → dsh-archive-cleaner** shows the **Plugin update** card even while the main plugin is disabled: clicking **Check for updates / Check again** makes the companion's Host start a child process running `scripts/update-standalone.mjs --json --check` in the main plugin directory through `POST /archive-cleaner/standalone-update`. When a newer release is found, a confirmation dialog opens with the installed version, target version, and release notes; **Update now** runs the update, while **Not now** closes the dialog and leaves the "available" badge and run button on the card. Neither the main plugin nor the companion downloads, validates, or replaces anything itself. When the companion is not installed or is disabled, or the main plugin cannot load at all, the card is absent; use the standalone window entry directly:
 
 **Windows (double-click):** run `Update-ArchiveCleaner.cmd` in the installation or source directory; it opens the standalone updater window (check, confirmation, update, and result all happen there).
 
@@ -221,14 +231,14 @@ Unknown inspection failures are shown as “Cannot inspect” with the real reas
 
 ## HTTP routes
 
-Four routes live on DSH `webServer`, are removed when the plugin unloads, and remain behind the host's session authentication. The deletion and standalone-updater routes additionally require same-origin browser metadata and a custom protocol header.
+The main plugin registers three routes on DSH `webServer`, removed when the main plugin unloads; the companion registers `POST /archive-cleaner/standalone-update` separately and keeps it available while the main plugin is disabled. All remain behind the host's session authentication; the deletion and update routes additionally require same-origin browser metadata and a custom protocol header.
 
 | Method and path | Purpose / constraints |
 |---|---|
 | `GET /archive-cleaner/state` | Returns `{ok,version,count,items,deleting}`; no local paths or session bodies |
 | `POST /archive-cleaner/delete` | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body ≤ 64 KiB; `{"ids":[...]}` or `{"all":true}` |
 | `GET /archive-cleaner/diagnostics` | Service shape, counts, and handle-tracker status only; no titles, IDs, or content |
-| `POST /archive-cleaner/standalone-update` | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body `{}` (run update) or `{"check":true}` (check only); runs `scripts/update-standalone.mjs --dir <plugin dir> --json` in a child process and returns its JSON with `exitCode` and `log`; one run at a time (409 `update-in-progress`) |
+| `POST /archive-cleaner/standalone-update` (companion) | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body `{}` (run update) or `{"check":true}` (check only); runs the main plugin directory's `scripts/update-standalone.mjs --dir <plugin dir> --json` in a child process and returns its JSON with `exitCode` and `log`; one run at a time (409 `update-in-progress`) |
 
 `Sec-Fetch-Site: cross-site` is refused; `Origin: null` is refused; a present `Origin` must match `Host`. Rejections include `400 missing-protocol-header`, `400 invalid-json`, `400 invalid-request`, `403 forbidden`, `405` with `Allow`, `413 body-too-large`, and `415 unsupported-media-type`. Exceptions become JSON errors. Desktop users never need to call these routes manually; they exist for the Client, maintainers, and upgrade diagnostics.
 
@@ -251,7 +261,7 @@ npm run check
 |---|---|
 | `npm run check:syntax` | Parse Host, core, and Client entries with Node |
 | `npm run check:manifest` | Release audit: package metadata/exports, community files, relative Markdown links, LF endings, private-path residue |
-| `npm test` | 45 tests: core 13, updater 7, Host 7, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3 |
+| `npm test` | 46 tests: core 13, updater 7, Host 6, Client contracts/result classification 6, DSH 0.4 official deletion path 9, standalone updater 3, updater companion 2 |
 | `npm run check` | All of the above |
 | `npm pack --dry-run` | Inspect publish artifact without publishing |
 

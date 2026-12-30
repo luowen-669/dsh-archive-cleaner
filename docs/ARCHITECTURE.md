@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner@1.4.4`
+This document describes the implementation shipped as `dsh-archive-cleaner@1.5.0`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -403,12 +403,17 @@ cleaner; `scripts/update-standalone.mjs`, `Update-ArchiveCleaner.ps1`, and
 `Update-ArchiveCleaner.cmd` run it outside DSH, so no plugin code or Host route
 is involved and the plugin does not need to be enabled or loadable.
 
-For convenience while the plugin is loaded, its detail page contributes one
-card that only launches this script: `POST /archive-cleaner/standalone-update`
-starts `scripts/update-standalone.mjs --dir <plugin dir> --json` (with
-`--check` when requested) as a child process and returns its JSON output. The
-Host plugin contains no GitHub client, archive extraction, validation, or file
-replacement for updates; those exist only in the standalone updater.
+The update card on the main plugin's detail page is contributed by a separate
+always-on companion bundle, `updater/` (`dsh-archive-cleaner-updater`). It
+declares no `engines.dsh` or DSH peer dependencies, so DSH accepts it on any
+version, and it stays active while the main plugin is disabled or refused.
+The companion owns only the `plugins.detail.section` card for the
+`dsh-archive-cleaner` subject and the `POST /archive-cleaner/standalone-update`
+route; that route starts the main plugin directory's
+`scripts/update-standalone.mjs --dir <plugin dir> --json` (with `--check` when
+requested) as a child process and returns its JSON output. Neither bundle
+contains a GitHub client, archive extraction, validation, or file replacement
+for updates; those exist only in the standalone updater.
 
 `check()` asks the GitHub Releases API for the fixed repository
 `luowen-669/dsh-archive-cleaner` and caches the answer in memory for two
