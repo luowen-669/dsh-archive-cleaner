@@ -1,10 +1,10 @@
-# dsh-archive-cleaner-luowen
+# dsh-archives-manager
 
 **给 DeepSeek Harness（DSH）补上真正的“永久删除已归档会话”。**
 
-简体中文 · [English](README.en.md) · [源码仓库](https://github.com/luowen-669/dsh-archive-cleaner-luowen) · [架构与安全边界](docs/ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md)
+简体中文 · [English](README.en.md) · [源码仓库](https://github.com/luowen-669/dsh-archives-manager) · [架构与安全边界](docs/ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [更新日志](CHANGELOG.md)
 
-仓库地址：<https://github.com/luowen-669/dsh-archive-cleaner-luowen>
+仓库地址：<https://github.com/luowen-669/dsh-archives-manager>
 
 `DSH 0.4.0-rc.2` · `Node.js ≥ 22.13` · `零运行时依赖` · `MIT`
 
@@ -29,24 +29,24 @@ DSH 的“归档”只会把会话从主列表隐藏，日志、附件和记录�
 ### 从 npm 安装
 
 ```sh
-dsh plugin --profile desktop add dsh-archive-cleaner-luowen
+dsh plugin --profile desktop add dsh-archives-manager
 ```
 
-安装时使用完整包名 `dsh-archive-cleaner-luowen`。通过 npm 安装后，不需要另行安装更新助手：在 DSH 侧栏打开 **插件**，选择 **已归档会话清理**，更新由 DSH 插件管理器内置检查和安装。若有新版本，本界面会显示升级按钮；若未显示，请在 **版本信息** 中重新检查。
+安装时使用完整包名 `dsh-archives-manager`。通过 npm 安装后，不需要另行安装更新助手：在 DSH 侧栏打开 **插件**，选择 **已归档会话清理**，更新由 DSH 插件管理器内置检查和安装。若有新版本，本界面会显示升级按钮；若未显示，请在 **版本信息** 中重新检查。
 
 ### 从 GitHub 上安装
 
 1. 克隆仓库：
 
    ```sh
-   git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
+   git clone https://github.com/luowen-669/dsh-archives-manager.git
    ```
 
-2. 记下克隆后目录的绝对路径，例如 `D:/src/dsh-archive-cleaner-luowen`。
+2. 记下克隆后目录的绝对路径，例如 `D:/src/dsh-archives-manager`。
 3. 在 DSH 侧栏打开 **插件 → 添加插件**，选择该目录；或让智能体执行：
 
    ```text
-   plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
+   plugin_manager action=install_bundle target=D:/src/dsh-archives-manager
    ```
 
 4. 安装成功后，侧栏底部会出现 **清理已归档**，模型工具列表中会出现 `archived_sessions`。

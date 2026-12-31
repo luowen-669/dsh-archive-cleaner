@@ -1,6 +1,6 @@
 # Security Policy
 
-`dsh-archive-cleaner-luowen` permanently deletes local session data. Bugs in its
+`dsh-archives-manager` permanently deletes local session data. Bugs in its
 guardrails, path validation, attachment accounting, or host integration can
 cause data loss, so reports about those boundaries are treated as security
 issues even when they are not remote-code-execution vulnerabilities.
@@ -9,7 +9,8 @@ issues even when they are not remote-code-execution vulnerabilities.
 
 | Version | Supported | Runtime baseline |
 |---|---|---|
-| 1.6.6 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.7.0 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.6.6 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: package renamed to `dsh-archives-manager` in 1.7.0) |
 | 1.6.5 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: overview wording refined in 1.6.6) |
 | 1.6.4 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: plugin overview and user documentation were revised in 1.6.5) |
 | 1.6.3 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: plugin-page descriptions contained an unrelated product comparison) |

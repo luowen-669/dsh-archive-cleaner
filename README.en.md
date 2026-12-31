@@ -1,10 +1,10 @@
-# dsh-archive-cleaner-luowen
+# dsh-archives-manager
 
 **Real permanent deletion for archived DeepSeek Harness (DSH) sessions.**
 
-[简体中文](README.md) · English · [Source repository](https://github.com/luowen-669/dsh-archive-cleaner-luowen) · [Architecture & security boundaries](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · English · [Source repository](https://github.com/luowen-669/dsh-archives-manager) · [Architecture & security boundaries](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-Repository: <https://github.com/luowen-669/dsh-archive-cleaner-luowen>
+Repository: <https://github.com/luowen-669/dsh-archives-manager>
 
 `DSH 0.4.0-rc.2` · `Node.js ≥ 22.13` · `zero runtime dependencies` · `MIT`
 
@@ -29,24 +29,24 @@ Archiving in DSH only hides a session from the main list; its logs, attachments,
 ### Install from npm
 
 ```sh
-dsh plugin --profile desktop add dsh-archive-cleaner-luowen
+dsh plugin --profile desktop add dsh-archives-manager
 ```
 
-Install using the full package name `dsh-archive-cleaner-luowen`. After installing from npm, no separate updater is required: open **Plugins** in DSH's sidebar and select **Archived session cleaner**. DSH's built-in plugin manager checks for and installs updates. When a newer version is available, an upgrade button appears on this page; if it is not shown, open **Version information** to check again.
+Install using the full package name `dsh-archives-manager`. After installing from npm, no separate updater is required: open **Plugins** in DSH's sidebar and select **Archived session cleaner**. DSH's built-in plugin manager checks for and installs updates. When a newer version is available, an upgrade button appears on this page; if it is not shown, open **Version information** to check again.
 
 ### Install from GitHub
 
 1. Clone the repository:
 
    ```sh
-   git clone https://github.com/luowen-669/dsh-archive-cleaner-luowen.git
+   git clone https://github.com/luowen-669/dsh-archives-manager.git
    ```
 
-2. Note the absolute path of the cloned directory, for example `D:/src/dsh-archive-cleaner-luowen`.
+2. Note the absolute path of the cloned directory, for example `D:/src/dsh-archives-manager`.
 3. Open **Plugins → Add plugin** in DSH's sidebar and select that directory, or ask the agent to run:
 
    ```text
-   plugin_manager action=install_bundle target=D:/src/dsh-archive-cleaner-luowen
+   plugin_manager action=install_bundle target=D:/src/dsh-archives-manager
    ```
 
 4. After installation, **Clean archived** appears at the bottom of the sidebar and `archived_sessions` appears in the model's tool list.

@@ -10,11 +10,11 @@ const pkg = name => JSON.parse(fs.readFileSync(path.join(root, name, 'package.js
 
 test('public package and client module share a name that no local path alias can replace', () => {
   const main = pkg('.')
-  assert.equal(main.name, 'dsh-archive-cleaner-luowen')
-  assert.equal(main.author, 'dsh-archive-cleaner-luowen contributors')
-  assert.match(main.homepage, /^https:\/\/github\.com\/luowen-669\/dsh-archive-cleaner-luowen#readme$/)
-  assert.equal(main.bugs.url, 'https://github.com/luowen-669/dsh-archive-cleaner-luowen/issues')
-  assert.equal(main.repository.url, 'git+https://github.com/luowen-669/dsh-archive-cleaner-luowen.git')
+  assert.equal(main.name, 'dsh-archives-manager')
+  assert.equal(main.author, 'dsh-archives-manager contributors')
+  assert.match(main.homepage, /^https:\/\/github\.com\/luowen-669\/dsh-archives-manager#readme$/)
+  assert.equal(main.bugs.url, 'https://github.com/luowen-669/dsh-archives-manager/issues')
+  assert.equal(main.repository.url, 'git+https://github.com/luowen-669/dsh-archives-manager.git')
   assert.equal(main.private, undefined)
   assert.equal(main.dsh?.client?.platform, 'web')
   assert.equal(main.exports['./client'], './client.js')

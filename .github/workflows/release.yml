@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           npm pack
-          tgz="$(ls dsh-archive-cleaner-luowen-*.tgz)"
+          tgz="$(ls dsh-archives-manager-*.tgz)"
           sha256sum "$tgz" > SHA256SUMS
           cat SHA256SUMS
 
@@ -79,10 +79,10 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --repo "$GH_REPO" >/dev/null 2>&1; then
             # A maintainer may have created the tag/release in the web UI to
             # bootstrap publishing. Attach the verified build to that release.
-            gh release upload "$GITHUB_REF_NAME" dsh-archive-cleaner-luowen-*.tgz SHA256SUMS --clobber --repo "$GH_REPO"
+            gh release upload "$GITHUB_REF_NAME" dsh-archives-manager-*.tgz SHA256SUMS --clobber --repo "$GH_REPO"
           else
-            gh release create "$GITHUB_REF_NAME" dsh-archive-cleaner-luowen-*.tgz SHA256SUMS \
+            gh release create "$GITHUB_REF_NAME" dsh-archives-manager-*.tgz SHA256SUMS \
               --verify-tag \
               --generate-notes \
-              --title "dsh-archive-cleaner-luowen $GITHUB_REF_NAME"
+              --title "dsh-archives-manager $GITHUB_REF_NAME"
           fi

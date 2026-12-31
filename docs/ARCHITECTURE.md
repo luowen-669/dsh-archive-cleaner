@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archive-cleaner-luowen@1.6.6`
+This document describes the implementation shipped as `dsh-archives-manager@1.7.0`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -397,9 +397,9 @@ packs only after the same suite passes on a version tag.
 ## 11. Updates
 
 Updates are provided by DSH's built-in plugin manager, the same mechanism as
-the QQ bot: the plugin is published to npm as `dsh-archive-cleaner-luowen` and
+the QQ bot: the plugin is published to npm as `dsh-archives-manager` and
 installed from a registry spec. DSH checks the registry for newer versions and
-installs them from **Settings → Plugins → dsh-archive-cleaner-luowen**. The
+installs them from **Settings → Plugins → dsh-archives-manager**. The
 plugin itself contains no update-check, download, or file-replacement code, no
 update HTTP route, no companion bundle, and no standalone updater.
 
