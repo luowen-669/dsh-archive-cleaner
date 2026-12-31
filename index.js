@@ -360,7 +360,7 @@ function buildTool(cleaner) {
           ]
           for (const row of result.results) {
             const label = typeof row.title === 'string' && row.title !== '' ? ` — ${row.title}` : ''
-            if (row.status === 'backed-up') lines.push(`- BACKED UP ${row.id}${label} -> ${row.backupId}`)
+            if (row.status === 'backed-up') lines.push(`- BACKED UP ${row.id}${label} -> ${row.backupId}${row.releasedResident ? ' (resident released first)' : ''}`)
             else if (row.status === 'backup-only') lines.push(`- BACKUP ONLY ${row.id}${label} -> ${row.backupId}: original not removed (${row.code}: ${row.message ?? ''})`)
             else if (row.status === 'failed') lines.push(`- FAILED ${row.id}${label}: ${row.code}: ${row.message ?? ''}`)
             else lines.push(`- SKIPPED ${row.id}${label}: ${row.code}: ${row.message ?? ''}`)

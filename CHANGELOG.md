@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-31
+
+### Fixed
+
+- Backing up an archived session that is still resident in memory (for example
+  immediately after archiving or after opening it from the archive view) no
+  longer skips it with `session-resident`. The backup path now releases every
+  resident member through the same tracked owner AgentHandle teardown used by
+  permanent deletion, including cancelling and releasing a running tracked
+  Agent, before reading the session log into the backup package.
+- If a resident session cannot be released, the backup fails explicitly with
+  `session-busy` before any package is written and leaves the original session
+  untouched. An untracked live holder still cannot be forced and remains
+  skipped as `session-live`.
+- Backup results and text now report `releasedResident` when the root Agent was
+  released first.
+- Version and diagnostics report `1.9.1`.
+
 ## [1.9.0] - 2026-12-31
 
 ### Added
@@ -643,7 +661,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.9.1...HEAD
+[1.9.1]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.9.1
 [1.9.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.9.0
 [1.8.1]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.8.1
 [1.8.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.8.0

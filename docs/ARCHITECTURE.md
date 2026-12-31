@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archives-manager@1.9.0`
+This document describes the implementation shipped as `dsh-archives-manager@1.9.1`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -435,6 +435,16 @@ under `sessions/<member-id>/<storage-index>/…`; attachment files keep their
 `objects/`, `file-objects/`, or `files/` relative layout under `attachments/`.
 Projection checkpoints, search indexes, and derived request-image caches are
 derived data and are not backed up; DSH rebuilds them from the restored log.
+
+**Resident sessions.** An archived root and its descendants are often still
+resident in memory when archived or opened from the archive view. Before
+copying any file, `buildBackupFor()` calls the same tracked-owner release used
+by deletion (`releaseIdleResident(member, true)`) for every member present in
+the Agent registry, which also cancels and waits for a running tracked Agent
+and closes its write handle. If any member is still live afterwards, the
+backup returns `session-busy` before allocating a package or removing the
+original. A live holder without a tracked handle remains refused as
+`session-live`.
 
 **Write then remove.** `backupSessions()` copies and hashes every file, writes
 the manifest last, re-reads every recorded file and checks its size and hash,
