@@ -9,7 +9,8 @@ issues even when they are not remote-code-execution vulnerabilities.
 
 | Version | Supported | Runtime baseline |
 |---|---|---|
-| 1.9.1 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.9.2 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.9.1 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: finalized overview, documentation, and attribution corrections in 1.9.2) |
 | 1.9.0 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: resident-session backup fix in 1.9.1) |
 | 1.8.1 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: backup deletion and restore-to-workspace behavior in 1.9.0) |
 | 1.8.0 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: dialog focus and accessibility fixes in 1.8.1) |
@@ -75,9 +76,9 @@ time for a fix and release before publishing details.
 - The target user can delete their own archived sessions by design. The plugin
   has no undo; the confirmation dialog and runtime guardrails are the safety
   boundary, not a claim that deletion is reversible.
-- A running agent or an idle resident agent whose handle predates plugin load is
-  refused. Refusal is an intentional guardrail; reports that it should silently
-  kill such an agent are feature requests.
+- A live agent without a tracked owning handle, or a resident agent whose handle
+  predates plugin load, is refused. Refusal is an intentional guardrail;
+  reports that it should silently kill such an agent are feature requests.
 - Files outside DSH's active stores (manual backups, disk snapshots, exports)
   are out of scope and are never promised to be deleted.
 - Vulnerabilities in DSH itself should be reported to the DSH maintainers.
@@ -95,6 +96,8 @@ and conservative attachment policy are documented in
   configured persistence roots;
 - the renderer endpoint requires same-origin browser metadata plus a custom
   protocol header and JSON media type; it does not bypass DSH authentication;
-- a running agent is never cancelled for deletion;
+- an agent without a tracked owning handle is never cancelled or force-released
+  for deletion or backup; only an agent whose owning handle this plugin tracked
+  can be cancelled and released;
 - attachments shared with any surviving session are retained; unreadable
   survivor state aborts reclamation for the whole batch.

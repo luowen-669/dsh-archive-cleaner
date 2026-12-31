@@ -6,6 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.2] - 2026-12-31
+
+### Changed
+
+- Finalized the Chinese and English plugin-page overview. It now states the
+  available backup, restore, backup-package deletion, and direct permanent
+  deletion choices; lists backup contents including file aliases and original
+  workspace membership; explains file-by-file verification, tracked-handle
+  release before backup, and non-overwriting restore; describes the precise
+  scope of permanent deletion; identifies the plugin as the actor that tries to
+  stop and release busy archived sessions; and states the calling-session
+  exemption for agent-initiated deletion, irreversibility, disabled-plugin
+  behavior, and built-in npm update guidance.
+- Revised the Chinese and English README and architecture notes: aligned the
+  deletion warning and update guidance with the finalized overview, corrected
+  the English deletion boundary for Host-stopped running sessions, clarified
+  the backup option and the calling-session exemption, added `delete_backup` to
+  the documented agent tool actions, and documented the desktop/web profile
+  commands and the `application/json*` parameter syntax. Updated the
+  plugin-page and README contract tests to match the finalized wording.
+- Corrected attribution to `dsh-archives-manager contributors` in `LICENSE` and
+  both READMEs, updated the contributor heading, and removed stale references
+  to the previous DSH baseline and an unrelated updater comparison from
+  current-facing documentation.
+- Updated the security policy's agent-release wording to match the tracked
+  handle behavior used by deletion and backup: tracked agents may be cancelled
+  and released, while untracked live holders remain refused.
+- Version and diagnostics report `1.9.2`.
+
 ## [1.9.1] - 2026-12-31
 
 ### Fixed
@@ -661,7 +690,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.9.1...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.9.2...HEAD
+[1.9.2]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.9.2
 [1.9.1]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.9.1
 [1.9.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.9.0
 [1.8.1]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.8.1

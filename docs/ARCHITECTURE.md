@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archives-manager@1.9.1`
+This document describes the implementation in `dsh-archives-manager`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -29,9 +29,10 @@ absent.
    caches, workspace rows, archive counts, or exclusive attachments.
 2. **Deletion is narrower than archiving.** Only IDs already present in the
    archive set can be destroyed. Submitting an unarchived ID is a skipped no-op.
-3. **Never race a user's live work.** Running agents are refused. An idle
-   resident agent is released only through an owning handle observed by this
-   plugin, and only after DSH reports it idle.
+3. **Never race a user's live work.** A resident agent is released only through
+   an owning handle observed by this plugin. After the user confirms deletion
+   or backup, a tracked agent may be cancelled and released even if it is still
+   running; a live holder without a tracked handle is refused.
 4. **Uncertainty is reported as uncertainty.** A skipped target is not a
    success. A timeout is not proof of failure. A partially removed file tree is
    not described as a deleted session record.
@@ -44,7 +45,7 @@ absent.
 ```mermaid
 flowchart TB
   subgraph Renderer["DSH renderer (sandboxed Client bundle)"]
-    Footer["sidebar.footer.action<br/>Clean archived + live count"]
+    Footer["sidebar.footer.action<br/>Manage archived + live count"]
     Menu["archived row menu item<br/>Delete permanently…"]
     Dialog["shell.overlay dialog<br/>store → confirm → progress → results"]
     Dict["zh / en dictionaries<br/>theme-token CSS"]
@@ -54,8 +55,8 @@ flowchart TB
   end
 
   subgraph Host["DSH Host plugin (index.js)"]
-    Routes["webServer routes<br/>GET state · POST delete · GET diagnostics"]
-    Tool["archived_sessions tool<br/>list | delete"]
+    Routes["webServer routes<br/>state · diagnostics · delete · backup · restore<br/>delete-backup · settings · pick-directory"]
+    Tool["archived_sessions tool<br/>list · delete · backup · list_backups<br/>restore · delete_backup"]
   end
 
   subgraph Core["Single mutation core (lib/cleaner.js)"]
@@ -101,7 +102,8 @@ wrapped by a same-origin check:
 
 - method `POST` (otherwise `405` with `Allow`);
 - `x-dsh-archive-cleaner: 1` (otherwise `400 missing-protocol-header`);
-- `Content-Type: application/json*` (otherwise `415`);
+- `Content-Type: application/json*` (otherwise `415`); `*` permits parameters
+  such as `charset`, for example `application/json; charset=utf-8`;
 - a body of at most 64 KiB (otherwise `413`);
 - parseable JSON object (otherwise `400 invalid-json`);
 - exactly a non-empty array of strings under `ids`, or boolean `all: true`;
@@ -114,9 +116,13 @@ triggering a destructive same-origin call.
 
 ### Agent tool
 
-`archived_sessions` exposes `action: list | delete`, optional `sessionIds`, and
-optional `all`. It calls the same public functions as the HTTP adapter. The
-model cannot supply paths, workspace IDs, or arbitrary file operations.
+`archived_sessions` exposes the actions `list`, `delete`, `backup`,
+`list_backups`, `restore`, and `delete_backup`, with optional `sessionIds` or
+`all` for deletion and backup, optional `backupDir` for backup, listing,
+restore, and backup deletion, and optional `backupIds` for restore and backup
+deletion. It calls the same public functions as the HTTP adapters. Backup
+folders are validated as absolute paths outside DSH's session and attachment
+storage. The model cannot supply workspace IDs or arbitrary file operations.
 
 ### Session IDs and filesystem roots
 
@@ -155,8 +161,11 @@ Statuses:
 4. `write-handle-open`: persistence tracker reports a writer;
 5. `handle-open`: tracker reports an open handle for this ID.
 
-Only an archived target whose agent reports exactly `idle` and whose owning
-handle is in this plugin's in-memory map overrides the busy refusal.
+An archived target whose live Agent has an owning handle in this plugin's
+in-memory map is releasable on the DSH 0.4 path. The `idle-resident` status is
+shown only when the tracked Agent reports `idle`; a tracked running Agent keeps
+its busy display but deletion and backup still release it through the owner
+handle after confirmation. A live holder without a tracked handle is refused.
 
 ## 5. Owning AgentHandle tracking
 
@@ -187,11 +196,15 @@ agent merely because the plugin is unloading.
 
 ### Release precondition and proof
 
-`releaseIdleResident(id)` requires `agents.get(id)` to exist, `status === 'idle'`,
-and the tracked handle's `.agent` to be identical to that live object. It calls
+`releaseIdleResident(id, allowRunning = false)` requires `agents.get(id)` to
+exist and the tracked handle's `.agent` to be identical to that live object.
+Without `allowRunning`, the Agent must report `status === 'idle'`. Deletion and
+backup call `releaseIdleResident(id, true)`, so a tracked running Agent is
+cancelled and waited for quiescence too. The function calls
 `await handle.dispose()` and waits up to about four seconds for both
 `agents.get(id)` and `sessions.get(id)` to stop referring to the target. Only a
-successful release clears the busy reason and allows deletion to continue.
+successful release clears the busy reason and allows deletion or backup to
+continue.
 
 The tracked owner teardown cancels, waits for quiescence, closes persisted data,
 detaches the live session and agent, unwinds scope effects, and removes the
@@ -199,7 +212,9 @@ teardown from the agent loop's ownership set.
 
 ### Limits
 
-- A running or maintenance-busy agent never reaches `handle.dispose`.
+- A running agent without a tracked owning handle never reaches
+  `handle.dispose`. A tracked running agent is cancelled through its handle only
+  during a confirmed deletion or backup.
 - Handles created before this plugin instance loaded are unknowable through
   public APIs. The plugin does not inspect private closure arrays or guess by
   insertion order. Those agents remain protected until DSH restarts and loads
@@ -353,18 +368,18 @@ Network/HTTP handling:
   `color-mix()` toward `label-primary`; reduced-motion disables spinners and
   transitions.
 
-## 9. DSH rc.5 dependencies and degradation
+## 9. DSH internal dependencies and degradation
 
 | Contract | Kind | If absent / fails |
 |---|---|---|
 | `webServer` exact route registration | Public plugin API | No routes; tool/UI state fails visibly, no hidden direct filesystem path |
-| `workspaceRegistry.archivedSessionIds` / `setState` / `enqueueOperation` | rc.5 instance surface; partially public semantics | Diagnostics report shape; commit may use `global.set` fallback or fail as `registry-update-failed` |
-| `entity.detachSession(id)` | rc.5 workspace entity method | Registry commit throws rather than leaving workspace row while removing archive ID |
+| `workspaceRegistry.archivedSessionIds` / `setState` / `enqueueOperation` | Registry instance surface; partially public semantics | Diagnostics report shape; commit may use `global.set` fallback or fail as `registry-update-failed` |
+| `entity.detachSession(id)` | Workspace entity method | Registry commit throws rather than leaving workspace row while removing archive ID |
 | `sessionPersistence.stat`, roots | Public-ish persistence surface | Corrupt stat falls back to rooted directory discovery; missing root yields ghost/error |
-| `coldLogMemo`, `listedHeaders`, `migrationPreparations`, tracker fields | rc.5 implementation details | Optional chaining / warnings; never required to locate arbitrary paths |
+| `coldLogMemo`, `listedHeaders`, `migrationPreparations`, tracker fields | Persistence implementation details | Optional chaining / warnings; never required to locate arbitrary paths |
 | `sessionProjectionCache.table.delete(id)` | Cache table contract | Warning plus same-ID file sweep; record may remain as warning |
 | `sessionQuery.readTitle/listSessions/readSession` | Query service | Title optional; attachment GC skipped if inventory/survivors cannot be read |
-| `_observations`, `_db`, `_deleteSession` | rc.5 private members | Optional invalidation warnings; persisted search reconciles from missing log later |
+| `_observations`, `_db`, `_deleteSession` | `sessionQuery` private members | Optional invalidation warnings; persisted search reconciles from missing log later |
 | `AgentRegistry.create/resume/createFromData`, `agents.get`, `agent.status`, `handle.dispose` | Public agent contracts wrapped by plugin | Untracked/running agents refused; original descriptors restored on unload |
 
 Diagnostics return only constructors/booleans/counts and tracked-handle totals.
@@ -396,10 +411,10 @@ packs only after the same suite passes on a version tag.
 
 ## 11. Updates
 
-Updates are provided by DSH's built-in plugin manager, the same mechanism as
-the QQ bot: the plugin is published to npm as `dsh-archives-manager` and
-installed from a registry spec. DSH checks the registry for newer versions and
-installs them from **Settings → Plugins → dsh-archives-manager**. The
+Updates are provided by DSH's built-in plugin manager: the plugin is published
+to npm as `dsh-archives-manager` and installed from a registry spec. DSH checks
+the registry for newer versions and installs them from
+**Settings → Plugins → dsh-archives-manager**. The
 plugin itself contains no update-check, download, or file-replacement code, no
 update HTTP route, no companion bundle, and no standalone updater.
 

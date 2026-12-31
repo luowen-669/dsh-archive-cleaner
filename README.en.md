@@ -12,7 +12,7 @@ Repository: <https://github.com/luowen-669/dsh-archives-manager>
 
 Archiving in DSH only hides a session from the main list; its logs, attachments, and records still occupy disk space. The plugin's **Manage archived** window brings three choices together: back selected sessions up to a folder you choose and remove them from DSH, restore those backups from the same window later, or permanently delete sessions and reclaim their disk space. Entry points are the sidebar footer button, the archived session's “…” menu, and the `archived_sessions` agent tool.
 
-> Deletion is irreversible, and nothing is written before you confirm on the red confirmation screen, whose initial focus is on **Back**. After you confirm, archived sessions that are still running or holding open files are stopped and released first when possible; sessions that cannot be released are skipped, and the session running this deletion is never deleted.
+> All deletions performed through this plugin are irreversible, and nothing is written before you confirm on the red confirmation screen, whose initial focus is on **Back**. Once the deletion is confirmed, the plugin first tries to stop archived sessions that are still running or still hold files open and release their file handles; any session that cannot be stopped or released is skipped. If an agent initiates deletion through the `archived_sessions` tool, the calling session itself is always skipped and never deleted.
 
 ## Features
 
@@ -20,8 +20,8 @@ Archiving in DSH only hides a session from the main list; its logs, attachments,
 - **Back up to a folder you choose, then remove:** select sessions under Archived and choose **Back up selected…**. Type an absolute folder path or choose **Browse…** to open the operating system's folder picker; the location is remembered. An archived session still resident in memory (just archived, opened from the archive view, or running under an AgentHandle tracked by this plugin) is first stopped and its write handle closed through the same release path used by deletion, then its log is backed up instead of skipping it. A backup contains session logs, subagent and side-conversation sessions, referenced managed attachments (including file aliases), original workspace membership, and workspace order. Every file is hashed with SHA-256 while copying and verified again after writing; originals are removed from DSH only when the whole backup succeeds.
 - **Restore or delete backups in the same window:** the Backups tab lists valid backups in the chosen folder with title, time, size, session count, and attachment count. **Restore** verifies the package and puts the session back into its original workspace position, directly in the normal workspace list and immediately usable rather than still archived. **Delete** removes a backup package after a second confirmation, so no manual folder cleanup is needed. Existing DSH sessions are never overwritten; damaged, truncated, or modified backups are refused before any DSH file is touched.
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
-- **Agent tool:** `archived_sessions` supports `list`, `delete`, `backup`, `list_backups`, and `restore`. It returns readable text plus a structured `summary`.
-- **Plugin updates:** after installation from npm, DSH's built-in plugin manager checks for and installs updates; no separate updater or companion bundle is included.
+- **Agent tool:** `archived_sessions` supports `list`, `delete`, `backup`, `list_backups`, `restore`, and `delete_backup`. It returns readable text plus a structured `summary`.
+- **Plugin updates:** after installation from npm, DSH's built-in plugin manager checks for and installs updates through npm; no separate updater or companion bundle is included.
 - **Cascade cleanup:** the session directory, projection checkpoint, persistence/query hot caches, workspace accounting, archive/pin sets, attachments used only by deleted sessions, and the corresponding derived image cache.
 - **Conservative retention:** unarchived sessions, shared attachments, and backups outside DSH's active stores are not touched.
 - **Truthful results:** clean success, registry-only cleanup, partial failure, partial skip, total refusal, failure with partially freed bytes, and success with residual warnings are distinct states. A timeout/network loss is an **unknown outcome** that asks you to reload the list, not a confirmed failure.
@@ -34,7 +34,9 @@ Archiving in DSH only hides a session from the main list; its logs, attachments,
 dsh plugin --profile desktop add dsh-archives-manager
 ```
 
-Install using the full package name `dsh-archives-manager`. After installing from npm, no separate updater is required: open **Plugins** in DSH's sidebar and select **Archived sessions manager**. DSH's built-in plugin manager checks for and installs updates. When a newer version is available, an upgrade button appears on this page; if it is not shown, open **Version information** to check again.
+The command above targets the desktop profile (`--profile desktop`). For the web profile, replace `desktop` with `web`.
+
+Install using the full package name `dsh-archives-manager`. After installing from npm, no separate updater is required: open **Plugins** in DSH's sidebar and select **Archived sessions manager**. DSH's built-in plugin manager checks for and installs updates through npm. When a newer version is available, an update button appears on the plugin page; if it does not appear, switch to the **Version information** tab and check again.
 
 ### Install from GitHub
 
@@ -97,7 +99,7 @@ Archived rows have a red **Delete permanently…** item; unarchived rows do not.
 {"action":"delete","all":true}
 ```
 
-`all` and `sessionIds` are mutually exclusive. Invalid IDs, unarchived sessions, running sessions, and otherwise busy targets are skipped individually without blocking other targets. Even `all` never force-deletes a running session. Structured output includes `deletedCount`, `failedCount`, `skippedCount`, `freedBytes`, `remainingArchived`, full `results`, and attachment statistics.
+`all` and `sessionIds` are mutually exclusive. Invalid IDs, unarchived sessions, and unreleasable targets are skipped individually without blocking other targets. On DSH 0.4, the Host stops a running archived target's agent before deleting it; the calling session itself is always skipped. Structured output includes `deletedCount`, `failedCount`, `skippedCount`, `freedBytes`, `remainingArchived`, full `results`, and attachment statistics.
 
 Back up selected sessions to a chosen folder and remove them from the archive:
 
@@ -142,8 +144,8 @@ For `backup`, `summary` includes `backedUpCount`, `backupOnlyCount`, `failedCoun
 | Derived request-image cache | Cleared only when orphan attachment objects were actually removed; rebuilt on demand |
 | Ghost archive entries with no files | Registry is still cleaned and the row reports `wasMissingOnDisk` |
 | Running archived agent | On DSH 0.4 the Host's `workspace/session-stop` listeners stop and release it before deletion; a timeout or a lock held by another process refuses the whole deletion before anything is written |
-| Unarchived, pending, write-handle/open-handle owner | Unarchived rows are skipped; write-lock conflicts are refused by the Host before any write on DSH 0.4 |
-| The session executing this delete request | Always skipped as `session-live`; the current Agent is not interrupted |
+| Unarchived sessions, pending sessions, or targets still held by a write/open handle | Unarchived rows are skipped; write-lock conflicts are refused by the Host before any write on DSH 0.4 |
+| The session that invoked the deletion via the `archived_sessions` tool | Always skipped as `session-live`; the current Agent is not interrupted |
 | Backups, snapshots, and exports outside DSH's active stores | Never touched |
 
 ### Why attachment reclamation is conservative
@@ -206,15 +208,17 @@ Three routes are registered on DSH `webServer`, removed when the plugin unloads,
 | `POST /archive-cleaner/delete` | Requires `Content-Type: application/json*` and `x-dsh-archive-cleaner: 1`; body ≤ 64 KiB; `{"ids":[...]}` or `{"all":true}` |
 | `GET /archive-cleaner/diagnostics` | Service shape, counts, and handle-tracker status only; no titles, IDs, or content |
 
+`*` means the `Content-Type` may include parameters such as `charset`, for example `application/json; charset=utf-8`.
+
 `Sec-Fetch-Site: cross-site` is refused; `Origin: null` is refused; a present `Origin` must match `Host`. Rejections include `400 missing-protocol-header`, `400 invalid-json`, `400 invalid-request`, `403 forbidden`, `405` with `Allow`, `413 body-too-large`, and `415 unsupported-media-type`. Exceptions become JSON errors. Desktop users never need to call these routes manually; they exist for the Client, maintainers, and upgrade diagnostics.
 
 ## Compatibility
 
-- Compatibility baseline: **DSH `0.4.0-rc.2`**. `engines.dsh` is `^0.4.0-rc.2`; `engines.node` is `>=22.13.0`. The previous 0.3.0-rc.5 live baseline remains recorded in older releases.
+- Compatibility baseline: **DSH `0.4.0-rc.2`**. `engines.dsh` is `^0.4.0-rc.2`; `engines.node` is `>=22.13.0`.
 - The DSH 0.4 primary path relies only on public contracts: `workspaceRegistry.deleteSession()`, `sessionPersistence.capabilities()/stat()`, `sessionQuery.listSessions()/readSession()/readTitle()`, `workspace/session-deleted`, `webServer.register()`, and `tools.register()`. Projection-cache sweeping and query hot-cache invalidation remain best-effort probes (`sessionProjectionCache.table`, `sessionQuery._observations/_db`); their absence degrades to a warning and never undoes the Host's deletion. The 0.3 `detachSession`, `setState/enqueueOperation`, and `AgentHandle.dispose` probes live only on the fallback path.
 - The DSH desktop app has not been exercised on macOS/Linux. Core, Host fake, and Client contract tests run on Linux and Windows with Node 22/24 in CI. Light theme has not been screenshot-reviewed screen by screen, but CSS is token-based plus `color-mix()`, with no fixed palette except the original icon.
 - After a DSH upgrade, run `npm run check`, inspect `/archive-cleaner/diagnostics` in the live profile, and verify the Host deletion flow, stop listeners, and attachment GC with one temporary archived session. Avoid batch-deleting important archives on an unverified release candidate.
 
 ## License
 
-[MIT License](LICENSE) © 2026 dsh-archive-cleaner contributors. Original 36×36 SVG icon. Code of Conduct: [Contributor Covenant 2.1](CODE_OF_CONDUCT.md). DeepSeek Harness and its marks belong to their respective owners; this is an independent third-party plugin, not an official DeepSeek release.
+[MIT License](LICENSE) © 2026 dsh-archives-manager contributors. Original 36×36 SVG icon. Code of Conduct: [Contributor Covenant 2.1](CODE_OF_CONDUCT.md). DeepSeek Harness and its marks belong to their respective owners; this is an independent third-party plugin, not an official DeepSeek release.

@@ -1,4 +1,4 @@
-# Contributing to dsh-archive-cleaner
+# Contributing to dsh-archives-manager
 
 Thanks for helping make archived-session cleanup safer and more useful. Issues
 and pull requests are welcome in Chinese or English.
@@ -58,7 +58,7 @@ attachment GC, or registry synchronization.
   registries. HTTP and the agent tool are thin adapters over it.
 - Keep Client code renderable by DSH's module loader without JSX or a bundler.
   User-visible strings belong in both `zh` and `en`; placeholders must match.
-- DSH rc.5 internals are accessed defensively. Add an existence check and a
+- DSH internal APIs are accessed defensively. Add an existence check and a
   graceful refusal/warning path for every new private member you rely on.
 - Preserve ordering: validate and inspect, release only an owned idle handle,
   remove files, invalidate caches, commit registry changes, notify renderer.
