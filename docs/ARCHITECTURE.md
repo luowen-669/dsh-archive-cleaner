@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archives-manager@1.8.1`
+This document describes the implementation shipped as `dsh-archives-manager@1.9.0`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -453,11 +453,22 @@ check succeeds are they renamed into their original session-root-relative
 locations. Missing attachments are restored; existing content-addressed
 attachments are left as they are. Persistence and query caches for restored ids
 are invalidated, the original workspace entity receives each restored session
-through `attachSession()` and is reordered to the manifest's workspace order, and
-the root id is returned to `archivedSessionIds` through `archiveSession()` with a
-direct registry-state fallback. `api-session/added` is emitted for restored
-members so the open Web session list can pick them up without a restart.
+through `attachSession()` and is reordered to the manifest's workspace order. The
+root is explicitly removed from `archivedSessionIds` through
+`unarchiveSession()` (with a direct registry-state fallback) so the restored
+session returns to the normal usable workspace list rather than the archived
+set. `api-session/added` is emitted for restored members so the open Web session
+list can pick them up without a restart.
 
-**Agent tool parity.** `archived_sessions` exposes `backup`, `list_backups`, and
-`restore` with the same folder validation, serialization, and result objects as
-the dialog's HTTP routes.
+**Delete backup packages.** `deleteBackups()` accepts explicit backup ids and
+the same validated backup folder. For each id it requires a directory whose
+`manifest.json` passes `validateManifest()` before removing the package
+recursively through `fs.rm`; invalid ids, missing packages, and directories
+without a valid manifest are reported as failures and left untouched. The
+operation shares the serialization slot with backup, restore, and deletion.
+`POST /archive-cleaner/delete-backup` exposes it to the dialog's second-step
+confirmation, and the `archived_sessions` tool exposes it as `delete_backup`.
+
+**Agent tool parity.** `archived_sessions` exposes `backup`, `list_backups`,
+`restore`, and `delete_backup` with the same folder validation, serialization,
+and result objects as the dialog's HTTP routes.

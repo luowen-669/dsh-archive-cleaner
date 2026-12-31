@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { createArchiveCleaner } from '../lib/cleaner.js'
-import { BACKUP_FORMAT } from '../lib/backup.js'
+import { BACKUP_FORMAT, directorySize } from '../lib/backup.js'
 import { FakeHost, hexOf, sessionId } from './fake-host.mjs'
 
 async function fixture(t) {
@@ -87,11 +87,14 @@ test('backup writes verified logs, descendants, attachments and workspace order,
   assert.equal(listed.backups[0].totalBytes, undefined)
   assert.equal(listed.backups[0].sizeBytes, manifest.totalBytes)
 
+  // Even if a stale archive entry names the restored root, restore must clear
+  // it so the session returns to the normal usable workspace list.
+  host.registry.state.archivedSessionIds.push(root)
   const restored = await cleaner.restoreBackups({ backupIds: [row.backupId], backupDir })
   assert.equal(restored.ok, true)
   assert.equal(restored.restoredCount, 1)
   assert.equal(restored.failedCount, 0)
-  assert.deepEqual(restored.remainingArchived, [survivor, root])
+  assert.deepEqual(restored.remainingArchived, [survivor])
   assert.equal(restored.results[0].status, 'restored')
   assert.equal(restored.results[0].title, 'Backup root')
   assert.deepEqual(restored.results[0].restoredMembers.sort(), [root, child].sort())
@@ -103,11 +106,13 @@ test('backup writes verified logs, descendants, attachments and workspace order,
   assert.equal(fs.existsSync(fileObject.alias), true)
   assert.equal(fs.existsSync(sharedObject), true)
   assert.deepEqual(host.registry.entities.get('ws-default').record.sessionIds, [root, child, survivor])
-  assert.equal(host.registry.archivedSessionIds.includes(root), true)
+  assert.equal(host.registry.archivedSessionIds.includes(root), false)
+  assert.equal(host.registry.unarchiveCalls >= 1, true)
   assert.equal(host.events.some(([name, payload]) => name === 'api-session/added' && payload?.sessionId === root), true)
+  assert.equal((await host.query.listSessions()).some(record => record.header.id === root && record.persisted === true), true)
 
   const archiveAfter = await cleaner.listArchived()
-  assert.equal(archiveAfter.items.some(item => item.id === root && item.status === 'ready'), true)
+  assert.equal(archiveAfter.items.some(item => item.id === root), false)
 
   // A second restore never overwrites the now-existing session.
   const again = await cleaner.restoreBackups({ backupIds: [row.backupId], backupDir })
@@ -175,4 +180,57 @@ test('backup skips live archived sessions without removing files or creating a p
   assert.equal(host.registry.archivedSessionIds.includes(live), true)
   const listed = await cleaner.listBackups(backupDir)
   assert.deepEqual(listed.backups, [])
+})
+
+test('backup packages can be deleted from the chosen folder without touching other backups or non-backup folders', async (t) => {
+  const { host, cleaner } = await fixture(t)
+  const first = sessionId(131)
+  const second = sessionId(132)
+  host.addSession(first, { title: 'Delete backup one', archived: true, logBytes: 180 })
+  host.addSession(second, { title: 'Keep backup two', archived: true, logBytes: 220 })
+  const backupDir = path.join(host.root, 'deletable-backups')
+  const firstResult = await cleaner.backupSessions({ ids: [first], backupDir })
+  const secondResult = await cleaner.backupSessions({ ids: [second], backupDir })
+  assert.equal(firstResult.ok, true)
+  assert.equal(secondResult.ok, true)
+  const firstId = firstResult.results[0].backupId
+  const secondId = secondResult.results[0].backupId
+  const firstPath = firstResult.results[0].backupPath
+  const secondPath = secondResult.results[0].backupPath
+  const before = (await cleaner.listBackups(backupDir)).backups
+  assert.equal(before.length, 2)
+  const firstSize = before.find(backup => backup.id === firstId).sizeBytes
+  const firstDiskSize = await directorySize(firstPath)
+
+  const foreignDir = path.join(backupDir, 'not-a-backup')
+  fs.mkdirSync(foreignDir, { recursive: true })
+  fs.writeFileSync(path.join(foreignDir, 'personal.txt'), 'keep me')
+
+  const result = await cleaner.deleteBackups({
+    backupIds: [firstId, 'missing-backup', '../escape', 'not-a-backup'],
+    backupDir,
+  })
+  assert.equal(result.ok, false)
+  assert.equal(result.deletedCount, 1)
+  assert.equal(result.failedCount, 3)
+  assert.equal(result.freedBytes, firstDiskSize)
+  assert.equal(result.freedBytes > firstSize, true)
+  assert.equal(fs.existsSync(firstPath), false)
+  assert.equal(fs.existsSync(secondPath), true)
+  assert.equal(fs.existsSync(path.join(foreignDir, 'personal.txt')), true)
+  assert.deepEqual(result.results.map(row => [row.backupId, row.status, row.code]), [
+    [firstId, 'deleted', undefined],
+    ['missing-backup', 'failed', 'not-found'],
+    ['../escape', 'failed', 'invalid-backup-id'],
+    ['not-a-backup', 'failed', 'invalid-backup'],
+  ])
+  const after = await cleaner.listBackups(backupDir)
+  assert.deepEqual(after.backups.map(backup => backup.id), [secondId])
+
+  // Deleting the remaining package works and leaves the folder ready for new backups.
+  const rest = await cleaner.deleteBackups({ backupIds: [secondId], backupDir })
+  assert.equal(rest.ok, true)
+  assert.equal(rest.deletedCount, 1)
+  assert.deepEqual((await cleaner.listBackups(backupDir)).backups, [])
+  assert.equal(fs.existsSync(path.join(foreignDir, 'personal.txt')), true)
 })

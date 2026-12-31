@@ -86,11 +86,12 @@ async function invoke(routes, path, options) {
   return { status: res.status, headers: res.headers, json, raw: res.body }
 }
 
-test('Host apply registers seven routes, one tool, and cleans all of them up', async (t) => {
+test('Host apply registers eight routes, one tool, and cleans all of them up', async (t) => {
   const { routes, tools, cleanups } = await activated(t)
   assert.deepEqual([...routes.keys()].sort(), [
     '/archive-cleaner/backup',
     '/archive-cleaner/delete',
+    '/archive-cleaner/delete-backup',
     '/archive-cleaner/diagnostics',
     '/archive-cleaner/pick-directory',
     '/archive-cleaner/restore',
@@ -100,6 +101,7 @@ test('Host apply registers seven routes, one tool, and cleans all of them up', a
   assert.deepEqual([...routes.values()].map(entry => entry.label).sort(), [
     'archive-cleaner.backup',
     'archive-cleaner.delete',
+    'archive-cleaner.delete-backup',
     'archive-cleaner.diagnostics',
     'archive-cleaner.pick-directory',
     'archive-cleaner.restore',
@@ -108,7 +110,7 @@ test('Host apply registers seven routes, one tool, and cleans all of them up', a
   ])
   assert.equal(tools.length, 1)
   assert.equal(tools[0].name, 'archived_sessions')
-  assert.deepEqual(tools[0].parameters.properties.action.enum, ['list', 'delete', 'backup', 'list_backups', 'restore'])
+  assert.deepEqual(tools[0].parameters.properties.action.enum, ['list', 'delete', 'backup', 'list_backups', 'restore', 'delete_backup'])
   assert.equal(typeof tools[0].execute, 'function')
   assert.deepEqual(tools[0].output.render({}, { ok: true, action: 'list', text: 'hello' }), [{ type: 'text', text: 'hello' }])
   for (const cleanup of cleanups) cleanup()
@@ -247,7 +249,7 @@ test('diagnostics route reports service shape only', async (t) => {
   const res = await invoke(routes, '/archive-cleaner/diagnostics', { method: 'GET', headers: {} })
   assert.equal(res.status, 200)
   assert.equal(res.json.ok, true)
-  assert.equal(res.json.diagnostics.version, '1.8.1')
+  assert.equal(res.json.diagnostics.version, '1.9.0')
   assert.equal(res.json.diagnostics.registry.available, true)
   assert.equal(res.raw.includes('PRIVATE-TITLE'), false)
   assert.equal(res.raw.includes(sessionId(31)), false)
@@ -371,13 +373,32 @@ test('HTTP backup location, backup, list, and restore flow uses the chosen folde
   assert.equal(restored.json.ok, true)
   assert.equal(restored.json.restoredCount, 1)
   assert.equal(restored.json.results[0].status, 'restored')
-  assert.deepEqual(restored.json.remainingArchived, [id])
+  assert.deepEqual(restored.json.remainingArchived, [])
   assert.equal(fs.existsSync(path.join(host.dirs.sessions, '--C-work--', id, 'session.v4.jsonl.zstd')), true)
+  assert.equal(host.registry.entities.get('ws-default').record.sessionIds.includes(id), true)
 
   const after = await invoke(routes, '/archive-cleaner/state', { method: 'GET', headers: {} })
-  assert.equal(after.json.count, 1)
-  assert.equal(after.json.items[0].id, id)
-  assert.equal(after.json.items[0].status, 'ready')
+  assert.equal(after.json.count, 0)
+  assert.deepEqual(after.json.items, [])
+  assert.equal((await host.query.listSessions()).some(record => record.header.id === id && record.persisted === true), true)
+
+  const deleteBackupGet = await invoke(routes, '/archive-cleaner/delete-backup', { method: 'GET', headers: same })
+  assert.equal(deleteBackupGet.status, 405)
+  const deleteBackupBad = await invoke(routes, '/archive-cleaner/delete-backup', { method: 'POST', headers: base, body: { backupIds: [] } })
+  assert.equal(deleteBackupBad.status, 400)
+  const deleteBackupCross = await invoke(routes, '/archive-cleaner/delete-backup', { method: 'POST', headers: { ...base, origin: 'http://evil.example', 'sec-fetch-site': 'cross-site' }, body: { backupIds: [backupId] } })
+  assert.equal(deleteBackupCross.status, 403)
+  const deletedBackup = await invoke(routes, '/archive-cleaner/delete-backup', { method: 'POST', headers: base, body: { backupIds: [backupId], backupDir: chosen } })
+  assert.equal(deletedBackup.status, 200)
+  assert.equal(deletedBackup.json.ok, true)
+  assert.equal(deletedBackup.json.deletedCount, 1)
+  assert.equal(deletedBackup.json.results[0].backupId, backupId)
+  assert.equal(deletedBackup.json.results[0].status, 'deleted')
+  assert.equal(fs.existsSync(path.join(backed.json.backupDir, backupId)), false)
+  const backupsAfter = await invoke(routes, '/archive-cleaner/state', {
+    method: 'GET', headers: {}, url: `/archive-cleaner/state?backupDir=${encodeURIComponent(chosen)}`,
+  })
+  assert.deepEqual(backupsAfter.json.backups, [])
 
   const pickGet = await invoke(routes, '/archive-cleaner/pick-directory', { method: 'GET', headers: same })
   assert.equal(pickGet.status, 405)
@@ -397,6 +418,7 @@ test('archived_sessions tool backs up, lists backups, restores, and refuses bad 
   assert.equal((await tool.execute({ action: 'backup', sessionIds: [id], all: true }, {})).ok, false)
   assert.equal((await tool.execute({ action: 'backup', sessionIds: [id], backupDir: 'relative' }, {})).ok, false)
   assert.equal((await tool.execute({ action: 'restore', backupIds: [] }, {})).ok, false)
+  assert.equal((await tool.execute({ action: 'delete_backup', backupIds: [] }, {})).ok, false)
 
   const backed = await tool.execute({ action: 'backup', sessionIds: [id], backupDir }, {})
   assert.equal(backed.ok, true)
@@ -416,5 +438,13 @@ test('archived_sessions tool backs up, lists backups, restores, and refuses bad 
   assert.equal(restored.action, 'restore')
   assert.equal(restored.summary.restoredCount, 1)
   assert.match(restored.text, /RESTORED .*Tool backup/)
-  assert.equal(host.registry.archivedSessionIds.includes(id), true)
+  assert.equal(host.registry.archivedSessionIds.includes(id), false)
+  assert.equal(host.registry.entities.get('ws-default').record.sessionIds.includes(id), true)
+
+  const deletedBackup = await tool.execute({ action: 'delete_backup', backupIds: [backupId], backupDir }, {})
+  assert.equal(deletedBackup.ok, true)
+  assert.equal(deletedBackup.action, 'delete_backup')
+  assert.equal(deletedBackup.summary.deletedCount, 1)
+  assert.match(deletedBackup.text, /DELETED BACKUP .*Tool backup/)
+  assert.equal(fs.existsSync(path.join(backupDir, backupId)), false)
 })

@@ -332,10 +332,16 @@ test('manager dialog names the window, exposes backups and restore, and ships ne
   assert.match(en['dialog.backupLocationPlaceholder'], /absolute folder path/i)
   assert.match(zh['confirm.backupNote'], /校验成功后/)
   assert.match(en['confirm.backupNote'], /write is verified/)
-  assert.match(zh['results.restoreNote'], /归档状态/)
+  assert.match(zh['results.restoreNote'], /工作区列表/)
+  assert.match(en['results.restoreNote'], /workspace list/)
+  assert.equal(zh['dialog.deleteBackupButton'], '删除')
+  assert.equal(zh['confirm.deleteBackupTitle'], '删除备份')
+  assert.match(zh['confirm.deleteBackupWarning'], /无法再从它恢复/)
+  assert.match(en['confirm.deleteBackupWarning'], /cannot be restored from it/)
   for (const literal of [
     "data-ac-tab': 'archived'", "data-ac-tab': 'backups'", "'data-ac-backup': ''",
-    "'data-ac-restore': backup.id", "id: 'dsh-ac-backup-location'", '/archive-cleaner/backup',
+    "'data-ac-restore': backup.id", "'data-ac-delete-backup': backup.id",
+    "id: 'dsh-ac-backup-location'", '/archive-cleaner/backup', '/archive-cleaner/delete-backup',
     '/archive-cleaner/restore', '/archive-cleaner/settings', '/archive-cleaner/pick-directory',
   ]) {
     assert.equal(source.includes(literal), true, literal)
@@ -344,6 +350,9 @@ test('manager dialog names the window, exposes backups and restore, and ships ne
   assert.match(source, /store\.askConfirm\('backup'\)/)
   assert.match(source, /store\.confirmBackup\(\)/)
   assert.match(source, /store\.restoreBackup\(backup\.id\)/)
+  assert.match(source, /store\.askDeleteBackup\(backup\.id\)/)
+  assert.match(source, /store\.confirmDeleteBackup\(\)/)
+  assert.match(source, /store\.cancelDeleteBackup\(\)/)
   assert.equal(source.includes('dsh-archive-cleaner-luowen'), false)
   assert.match(zh['dirError.BACKUP_DIR_NOT_ABSOLUTE'], /绝对路径/)
   assert.match(en['dirError.BACKUP_DIR_INSIDE_SESSIONS'], /cannot be inside/)
@@ -417,7 +426,7 @@ test('backup and restore outcomes distinguish success, backup-only, skipped, fai
   })
   assert.equal(restored.code, 'success')
   assert.equal(titleKeyOfRestoreOutcome(restored), 'results.restoreTitle')
-  assert.equal(restoreSummary({}, restored, t).summary, '已恢复 1 个备份回归档列表。')
+  assert.equal(restoreSummary({}, restored, t).summary, '已恢复 1 个备份到工作区，可直接继续使用。')
 
   const corrupt = restoreOutcomeOf({
     restoredCount: 0, skippedCount: 0, failedCount: 1,

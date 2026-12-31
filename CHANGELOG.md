@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-31
+
+### Added
+
+- Backup packages can now be deleted from the **Manage archived → Backups** tab.
+  Each backup row has a **Delete** action with a second confirmation page that
+  warns the backup is the remaining copy after the original session was removed.
+  Only directories with a valid backup manifest are eligible; other backups and
+  non-backup files in the chosen folder are untouched.
+- `POST /archive-cleaner/delete-backup` and the `archived_sessions` tool action
+  `delete_backup` expose the same package deletion through the Host.
+
+### Changed
+
+- Restoring a backup now returns the session directly to the normal usable
+  workspace list instead of re-archiving it. Any stale archive entry for the
+  restored root is cleared through `unarchiveSession()` (with a registry-state
+  fallback), the session is reattached at its original workspace position, and
+  `api-session/added` notifies the open session list.
+- Restore and backup-dialog copy now states that restored sessions are
+  immediately usable in the workspace, and that deleting a backup is permanent.
+- Version and diagnostics report `1.9.0`.
+
 ## [1.8.1] - 2026-12-31
 
 ### Fixed
@@ -620,7 +643,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.9.0
 [1.8.1]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.8.1
 [1.8.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.8.0
 [1.7.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.7.0

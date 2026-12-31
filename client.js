@@ -44,7 +44,7 @@ window.__ModuleLoader__.load({
         'dialog.locationSaved': '备份位置已保存。',
         'dialog.backupsLoading': '正在读取备份…',
         'dialog.backupsEmpty': '这个位置还没有备份。',
-        'dialog.backupsEmptyHint': '在“已归档”中选择会话并点击“备份所选…”，备份会保存在这里，之后可以恢复回归档列表。',
+        'dialog.backupsEmptyHint': '在“已归档”中选择会话并点击“备份所选…”，备份会保存在这里，之后可以恢复到工作区继续使用。',
         'dialog.backupsError': '读取备份失败：{message}',
         'dialog.backupUntitled': '未命名会话',
         'dialog.backupMeta': '{date} · {size} · {sessions} 个会话',
@@ -52,14 +52,25 @@ window.__ModuleLoader__.load({
         'dialog.backupIncomplete': '附件清单不完整',
         'dialog.restoreButton': '恢复',
         'dialog.restoreAria': '恢复备份：{title}',
+        'dialog.deleteBackupButton': '删除',
+        'dialog.deleteBackupAria': '删除备份：{title}',
         'dialog.refreshBackups': '刷新备份',
         'dialog.backupCount': '{count} 个备份',
         'confirm.backupTitle': '确认备份并移出归档',
         'confirm.backupBody': '将备份 {count} 个已归档会话到以下文件夹：',
         'confirm.backupNote': '备份包含会话日志、子代理与分支会话，以及它们引用的附件。写入并校验成功后，原会话会从 DSH 中移除，以释放占用空间。',
-        'confirm.backupRestoreHint': '之后可在“备份”中随时恢复回归档列表。',
+        'confirm.backupRestoreHint': '之后可在“备份”中随时恢复到工作区继续使用。',
         'confirm.backupAction': '备份并移除 {count} 个',
         'confirm.backupLocationMissing': '请先填写备份位置。',
+        'confirm.deleteBackupTitle': '删除备份',
+        'confirm.deleteBackupBody': '将永久删除备份“{title}”。备份包内的会话日志、附件副本和清单都会被清除。',
+        'confirm.deleteBackupWarning': '原会话已不在 DSH 中；删除这个备份后无法再从它恢复。此操作无法撤销。',
+        'confirm.deleteBackupAction': '永久删除备份',
+        'deletingBackup.title': '正在删除备份…',
+        'deletingBackup.body': '正在删除备份“{title}”及其中所有文件。请保持窗口开启。',
+        'deletingBackup.progress': '正在删除备份',
+        'sr.deletingBackup': '正在删除备份“{title}”，请稍候。',
+        'dialog.backupDeleted': '备份已删除。',
         'backingUp.title': '正在备份并移出归档…',
         'backingUp.body': '正在写入并校验 {count} 个会话的备份，然后移除原会话。请保持窗口开启。',
         'backingUp.progress': '正在备份会话',
@@ -86,10 +97,10 @@ window.__ModuleLoader__.load({
         'results.restorePartialTitle': '部分备份未恢复',
         'results.restoreFailedTitle': '恢复失败',
         'results.restoreNoneTitle': '没有备份被恢复',
-        'results.restoreSummary': '已恢复 {count} 个备份回归档列表。',
+        'results.restoreSummary': '已恢复 {count} 个备份到工作区，可直接继续使用。',
         'results.restoreSummaryWithUndone': '已恢复 {done} 个备份；{skipped} 个跳过，{failed} 个失败。',
         'results.restoreSummaryNone': '没有备份被恢复（失败 {failed}，跳过 {skipped}）。',
-        'results.restoreNote': '恢复的会话仍处于归档状态，可在 DSH 中取消归档后继续使用。',
+        'results.restoreNote': '恢复的会话已回到工作区列表，可直接在 DSH 中打开并继续使用。',
         'results.status.restored': '已恢复',
         'results.restoredMembers': '{count} 个会话',
         'reason.not-on-disk': '磁盘上已经没有该会话文件，无法备份。',
@@ -98,12 +109,15 @@ window.__ModuleLoader__.load({
         'reason.backup_corrupt': '备份校验失败，文件可能已损坏或被修改。',
         'reason.invalid_backup': '备份清单包含无效路径或字段。',
         'reason.restore-failed': '恢复失败：{message}',
-        'reason.registry-restore-failed': '会话文件已恢复，但归档登记未能更新。',
+        'reason.registry-restore-failed': '会话文件已恢复，但工作区登记未能更新。',
         'reason.already-exists': '该会话已存在于 DSH 中，未覆盖。',
         'reason.invalid-backup': '备份清单缺失或无效。',
+        'reason.not-found': '备份不存在或已被删除。',
+        'reason.delete-failed': '删除备份失败：{message}',
         'reason.invalid-backup-id': '不是有效的备份标识。',
         'error.backupUnknown': '未收到备份结果；操作可能仍在进行。请刷新备份列表和归档列表确认实际状态后再决定是否重试。',
         'error.restoreUnknown': '未收到恢复结果；操作可能仍在进行。请刷新备份列表和归档列表确认实际状态。',
+        'error.deleteBackupUnknown': '未收到删除备份的结果；操作可能仍在进行。请刷新备份列表确认后，再决定是否重试。',
         'warning.session-stat': '读取会话文件状态失败',
         'warning.attachment-scan': '无法读取日志以识别附件',
         'warning.member-already-exists': '备份中的部分子会话已存在，已跳过',
@@ -231,7 +245,7 @@ window.__ModuleLoader__.load({
         'dialog.locationSaved': 'Backup location saved.',
         'dialog.backupsLoading': 'Reading backups…',
         'dialog.backupsEmpty': 'No backups in this folder yet.',
-        'dialog.backupsEmptyHint': 'Select sessions under Archived and choose Back up selected…; backups are saved here and can be restored to the archive list later.',
+        'dialog.backupsEmptyHint': 'Select sessions under Archived and choose Back up selected…; backups are saved here and can be restored to the workspace for immediate use.',
         'dialog.backupsError': 'Could not read backups: {message}',
         'dialog.backupUntitled': 'Untitled session',
         'dialog.backupMeta': '{date} · {size} · {sessions} session(s)',
@@ -239,14 +253,25 @@ window.__ModuleLoader__.load({
         'dialog.backupIncomplete': 'Attachment list incomplete',
         'dialog.restoreButton': 'Restore',
         'dialog.restoreAria': 'Restore backup: {title}',
+        'dialog.deleteBackupButton': 'Delete',
+        'dialog.deleteBackupAria': 'Delete backup: {title}',
         'dialog.refreshBackups': 'Refresh backups',
         'dialog.backupCount': '{count} backup(s)',
         'confirm.backupTitle': 'Confirm backup and removal',
         'confirm.backupBody': 'Back up {count} archived session(s) to this folder:',
         'confirm.backupNote': 'The backup contains session logs, subagent and side-conversation sessions, and the attachments they reference. Only after the write is verified are the originals removed from DSH to reclaim space.',
-        'confirm.backupRestoreHint': 'You can restore them to the archive list from Backups at any time.',
+        'confirm.backupRestoreHint': 'You can restore them to the workspace for immediate use from Backups at any time.',
         'confirm.backupAction': 'Back up and remove {count}',
         'confirm.backupLocationMissing': 'Choose a backup location first.',
+        'confirm.deleteBackupTitle': 'Delete backup',
+        'confirm.deleteBackupBody': 'Permanently delete the backup “{title}”. Its session logs, attachment copies, and manifest will be erased.',
+        'confirm.deleteBackupWarning': 'The original session is no longer in DSH; once this backup is deleted it cannot be restored from it. This cannot be undone.',
+        'confirm.deleteBackupAction': 'Delete backup permanently',
+        'deletingBackup.title': 'Deleting backup…',
+        'deletingBackup.body': 'Deleting the backup “{title}” and every file inside it. Keep this window open.',
+        'deletingBackup.progress': 'Deleting backup',
+        'sr.deletingBackup': 'Deleting the backup “{title}”. Please wait.',
+        'dialog.backupDeleted': 'Backup deleted.',
         'backingUp.title': 'Backing up and removing…',
         'backingUp.body': 'Writing and verifying backups for {count} session(s), then removing the originals. Keep this window open.',
         'backingUp.progress': 'Backing up sessions',
@@ -273,10 +298,10 @@ window.__ModuleLoader__.load({
         'results.restorePartialTitle': 'Some backups were not restored',
         'results.restoreFailedTitle': 'Restore failed',
         'results.restoreNoneTitle': 'No backups were restored',
-        'results.restoreSummary': 'Restored {count} backup(s) to the archive list.',
+        'results.restoreSummary': 'Restored {count} backup(s) into the workspace, ready to use.',
         'results.restoreSummaryWithUndone': 'Restored {done} backup(s); {skipped} skipped, {failed} failed.',
         'results.restoreSummaryNone': 'No backups were restored ({failed} failed, {skipped} skipped).',
-        'results.restoreNote': 'Restored sessions stay archived. Unarchive them in DSH to continue working with them.',
+        'results.restoreNote': 'Restored sessions are back in the workspace list and are immediately usable in DSH.',
         'results.status.restored': 'Restored',
         'results.restoredMembers': '{count} session(s)',
         'reason.not-on-disk': 'No session files remain on disk, so there is nothing to back up.',
@@ -285,12 +310,15 @@ window.__ModuleLoader__.load({
         'reason.backup_corrupt': 'Backup verification failed; a file may be truncated or modified.',
         'reason.invalid_backup': 'The backup manifest contains an invalid path or field.',
         'reason.restore-failed': 'Restore failed: {message}',
-        'reason.registry-restore-failed': 'Session files were restored, but the archive registry could not be updated.',
+        'reason.registry-restore-failed': 'Session files were restored, but the workspace registry could not be updated.',
         'reason.already-exists': 'This session already exists in DSH; nothing was overwritten.',
         'reason.invalid-backup': 'The backup manifest is missing or invalid.',
+        'reason.not-found': 'The backup does not exist or was already deleted.',
+        'reason.delete-failed': 'Could not delete the backup: {message}',
         'reason.invalid-backup-id': 'Not a valid backup identifier.',
         'error.backupUnknown': 'No backup result was received; the operation may still be running. Refresh both lists to confirm what actually happened before retrying.',
         'error.restoreUnknown': 'No restore result was received; the operation may still be running. Refresh both lists to confirm the actual state.',
+        'error.deleteBackupUnknown': 'No backup-deletion result was received; the operation may still be running. Refresh the backup list to confirm the actual state before retrying.',
         'warning.session-stat': 'Session file state could not be read',
         'warning.attachment-scan': 'A log could not be read to identify its attachments',
         'warning.member-already-exists': 'A sub-session in the backup already existed and was skipped',
@@ -693,6 +721,7 @@ const CSS = `
 }
 .dsh-ac-backupRow + .dsh-ac-backupRow { border-top: 0.5px solid var(--dsw-alias-border-l1); border-radius: 0 0 var(--dsw-radius-md, 8px) var(--dsw-radius-md, 8px); }
 .dsh-ac-backupInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dsh-ac-backupActions { flex: none; display: flex; align-items: center; gap: 6px; }
 .dsh-ac-backupTitle { color: var(--dsw-alias-label-primary); font-size: 14px; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-ac-backupMeta { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
 .dsh-ac-backupBadge { color: var(--dsh-ac-warn-text); }
@@ -790,6 +819,7 @@ const CSS = `
         deleting: false,
         busyAction: null,
         restoreTargetId: null,
+        pendingDeleteBackup: null,
         results: null,
         resultKind: null,
         loadError: null,
@@ -861,7 +891,7 @@ const CSS = `
           open: true, focusIds: focus, phase: 'loading', items: [], selected: new Set(),
           tab: 'archived', backupDirDirty: false, backups: [], backupsPhase: 'loading', backupsError: null,
           savingLocation: false, picking: false, locationNotice: null,
-          confirming: false, confirmKind: null, deleting: false, busyAction: null, restoreTargetId: null,
+          confirming: false, confirmKind: null, deleting: false, busyAction: null, restoreTargetId: null, pendingDeleteBackup: null,
           results: null, resultKind: null, loadError: null, actionError: null, unknownOutcome: false,
         }
         emit()
@@ -873,17 +903,17 @@ const CSS = `
         sequence += 1
         set({
           open: false, confirming: false, confirmKind: null, results: null, resultKind: null,
-          actionError: null, loadError: null, unknownOutcome: false, restoreTargetId: null, locationNotice: null,
+          actionError: null, loadError: null, unknownOutcome: false, restoreTargetId: null, pendingDeleteBackup: null, locationNotice: null,
         })
       }
 
       function setTab(tab) {
-        if (state.deleting || state.confirming || (tab !== 'archived' && tab !== 'backups')) return
+        if (state.deleting || state.confirming || state.pendingDeleteBackup !== null || (tab !== 'archived' && tab !== 'backups')) return
         set({ tab, actionError: null, locationNotice: null })
       }
 
       function setBackupDir(value) {
-        if (state.deleting || state.savingLocation || state.picking) return
+        if (state.deleting || state.savingLocation || state.picking || state.pendingDeleteBackup !== null) return
         set({ backupDir: String(value ?? ''), backupDirDirty: true, actionError: null, locationNotice: null, backupsError: null })
       }
 
@@ -1112,9 +1142,56 @@ const CSS = `
         }
       }
 
+      function askDeleteBackup(backupId) {
+        if (state.deleting || state.pendingDeleteBackup !== null || typeof backupId !== 'string') return
+        const backup = state.backups.find(candidate => candidate.id === backupId)
+        if (backup === undefined) return
+        const title = typeof backup.title === 'string' && backup.title.trim() !== '' ? backup.title : t('dialog.backupUntitled')
+        set({ pendingDeleteBackup: { id: backupId, title }, actionError: null, locationNotice: null, unknownOutcome: false })
+      }
+
+      function cancelDeleteBackup() {
+        if (state.deleting) return
+        set({ pendingDeleteBackup: null, actionError: null, unknownOutcome: false })
+      }
+
+      async function confirmDeleteBackup() {
+        const target = state.pendingDeleteBackup
+        if (state.deleting || target === null) return
+        set({ deleting: true, busyAction: 'delete-backup', actionError: null, unknownOutcome: false, locationNotice: null })
+        try {
+          const result = await api('/archive-cleaner/delete-backup', {
+            method: 'POST', timeoutMs: 180000,
+            headers: { 'content-type': 'application/json', [PROTOCOL_HEADER]: '1' },
+            body: JSON.stringify({ backupIds: [target.id], backupDir: state.backupDir.trim() }),
+          })
+          if (result?.deletedCount > 0) {
+            set({
+              deleting: false, busyAction: null, pendingDeleteBackup: null,
+              backups: state.backups.filter(backup => backup.id !== target.id),
+              locationNotice: t('dialog.backupDeleted'), actionError: null, unknownOutcome: false,
+            })
+            return
+          }
+          const row = Array.isArray(result?.results) ? result.results[0] : undefined
+          set({
+            deleting: false, busyAction: null, pendingDeleteBackup: null,
+            actionError: row === undefined ? t('error.generic', { message: 'backup not deleted' }) : reasonOf(row.code, row.message, t),
+          })
+        } catch (error) {
+          const unknown = error?.code === 'timeout' || error?.code === 'network'
+          set({
+            deleting: false, busyAction: null,
+            pendingDeleteBackup: unknown ? null : target,
+            actionError: unknown ? t('error.deleteBackupUnknown') : hostFailure(error),
+          })
+        }
+      }
+
       return {
         getSnapshot, subscribe, open, close, refresh, refreshBackups, toggle, selectAll, clearSelection,
         askConfirm, backFromConfirm, reloadAfterUnknown, backToList, confirmDelete, confirmBackup, restoreBackup,
+        askDeleteBackup, cancelDeleteBackup, confirmDeleteBackup,
         setTab, setBackupDir, commitBackupDir, browseBackupDir,
       }
     }
@@ -1555,6 +1632,11 @@ const CSS = `
                 // must never be able to erase sessions by accident.
                 root.querySelector('[data-ac-back]')?.focus({ preventScroll: true })
               }
+            } else if (s.pendingDeleteBackup !== null) {
+              const active = document.activeElement
+              if (!(active instanceof HTMLElement) || !root.contains(active) || active.disabled) {
+                root.querySelector('[data-ac-back]')?.focus({ preventScroll: true })
+              }
             } else if (s.phase === 'ready') {
               const active = document.activeElement
               if (!(active instanceof HTMLElement) || !root.contains(active)) {
@@ -1565,7 +1647,7 @@ const CSS = `
             } else if (!root.contains(document.activeElement)) {
               root.focus({ preventScroll: true })
             }
-          }, [open, s.phase, s.confirming, s.deleting, s.results, s.tab, s.resultKind, s.backupsPhase, s.savingLocation, s.picking, s.locationNotice, s.actionError])
+          }, [open, s.phase, s.confirming, s.deleting, s.results, s.tab, s.resultKind, s.backupsPhase, s.savingLocation, s.picking, s.locationNotice, s.actionError, s.pendingDeleteBackup])
 
           if (!open) return null
 
@@ -1580,7 +1662,11 @@ const CSS = `
             else if (s.resultKind === 'restore') titleKey = titleKeyOfRestoreOutcome(restoreOutcome)
             else titleKey = titleKeyOfOutcome(outcome)
           } else if (busy) {
-            titleKey = s.busyAction === 'backup' ? 'backingUp.title' : s.busyAction === 'restore' ? 'restoring.title' : 'deleting.title'
+            titleKey = s.busyAction === 'backup' ? 'backingUp.title'
+              : s.busyAction === 'restore' ? 'restoring.title'
+                : s.busyAction === 'delete-backup' ? 'deletingBackup.title' : 'deleting.title'
+          } else if (s.pendingDeleteBackup !== null) {
+            titleKey = 'confirm.deleteBackupTitle'
           } else if (s.confirming) {
             titleKey = s.unknownOutcome ? 'confirm.titleUnknown' : s.confirmKind === 'backup' ? 'confirm.backupTitle' : 'confirm.title'
           } else {
@@ -1594,7 +1680,8 @@ const CSS = `
               event.preventDefault()
               event.stopPropagation()
               if (busy) return
-              if (s.confirming && s.results === null && !s.unknownOutcome) store.backFromConfirm()
+              if (s.pendingDeleteBackup !== null && s.results === null) store.cancelDeleteBackup()
+              else if (s.confirming && s.results === null && !s.unknownOutcome) store.backFromConfirm()
               else if (s.results !== null) store.backToList()
               else store.close()
               return
@@ -1774,14 +1861,23 @@ const CSS = `
                             backup.attachmentsComplete === false
                               ? h('div', { className: 'dsh-ac-backupMeta dsh-ac-backupBadge' }, t('dialog.backupIncomplete'))
                               : null),
-                          h('button', {
-                            type: 'button',
-                            className: 'dsh-ac-btn dsh-ac-btn--outline dsh-ac-btn--small',
-                            'data-ac-restore': backup.id,
-                            'aria-label': t('dialog.restoreAria', { title }),
-                            disabled: busy || s.savingLocation || s.picking,
-                            onClick: () => void store.restoreBackup(backup.id),
-                          }, h(RestoreIcon, { size: 14 }), t('dialog.restoreButton')))
+                          h('div', { className: 'dsh-ac-backupActions' },
+                            h('button', {
+                              type: 'button',
+                              className: 'dsh-ac-btn dsh-ac-btn--outline dsh-ac-btn--small',
+                              'data-ac-restore': backup.id,
+                              'aria-label': t('dialog.restoreAria', { title }),
+                              disabled: busy || s.savingLocation || s.picking,
+                              onClick: () => void store.restoreBackup(backup.id),
+                            }, h(RestoreIcon, { size: 14 }), t('dialog.restoreButton')),
+                            h('button', {
+                              type: 'button',
+                              className: 'dsh-ac-btn dsh-ac-btn--danger dsh-ac-btn--small',
+                              'data-ac-delete-backup': backup.id,
+                              'aria-label': t('dialog.deleteBackupAria', { title }),
+                              disabled: busy || s.savingLocation || s.picking,
+                              onClick: () => store.askDeleteBackup(backup.id),
+                            }, h(TrashIcon, { size: 14 }), t('dialog.deleteBackupButton'))))
                       })))
           }
 
@@ -1809,11 +1905,27 @@ const CSS = `
                 s.actionError !== null ? h('div', { className: `dsh-ac-alert${s.unknownOutcome ? ' is-warn' : ''}`, role: 'alert' }, h(WarningIcon, { size: 16 }), h('span', null, s.actionError)) : null))
           }
 
+          function renderDeleteBackupConfirm() {
+            const target = s.pendingDeleteBackup
+            return h('div', { className: 'dsh-ac-confirm', 'data-dsh-archive-cleaner': 'confirm' },
+              h('span', { className: 'dsh-ac-confirmIcon' }, h(WarningIcon, { size: 22 })),
+              h('div', { className: 'dsh-ac-confirmText' },
+                h('p', { id: 'dsh-ac-confirm-desc', className: 'dsh-ac-confirmStrong' }, t('confirm.deleteBackupBody', { title: target.title })),
+                h('p', { className: 'dsh-ac-confirmIrreversible' }, t('confirm.deleteBackupWarning')),
+                h('div', { className: 'dsh-ac-pathBox' }, target.id),
+                s.actionError !== null ? h('div', { className: `dsh-ac-alert${s.unknownOutcome ? ' is-warn' : ''}`, role: 'alert' }, h(WarningIcon, { size: 16 }), h('span', null, s.actionError)) : null))
+          }
+
           function renderBusy() {
-            const bodyKey = s.busyAction === 'backup' ? 'backingUp.body' : s.busyAction === 'restore' ? 'restoring.body' : 'deleting.body'
+            const bodyKey = s.busyAction === 'backup' ? 'backingUp.body'
+              : s.busyAction === 'restore' ? 'restoring.body'
+                : s.busyAction === 'delete-backup' ? 'deletingBackup.body' : 'deleting.body'
+            const params = s.busyAction === 'delete-backup'
+              ? { title: s.pendingDeleteBackup?.title ?? '' }
+              : { count: s.selected.size }
             return h('div', { className: 'dsh-ac-deleting' },
               h('span', { className: 'dsh-ac-spinner', 'aria-hidden': 'true' }),
-              h('span', { className: 'dsh-ac-deletingText' }, t(bodyKey, { count: s.selected.size })))
+              h('span', { className: 'dsh-ac-deletingText' }, t(bodyKey, params)))
           }
 
           function renderResults() {
@@ -1886,11 +1998,14 @@ const CSS = `
 
           const showingResults = s.results !== null
           const showingConfirm = s.confirming && !showingResults
-          const showingBusy = busy && !showingConfirm && !showingResults
-          const showingTabs = !showingResults && !showingConfirm && !showingBusy
+          const showingBackupConfirm = s.pendingDeleteBackup !== null && !showingResults
+          const showingBusy = busy && !showingConfirm && !showingResults && !showingBackupConfirm
+          const showingTabs = !showingResults && !showingConfirm && !showingBusy && !showingBackupConfirm
           let body
           if (showingResults) {
             body = h('div', { className: 'dsh-ac-body', style: { overflow: 'hidden', paddingBottom: '0' } }, renderResults())
+          } else if (showingBackupConfirm) {
+            body = h('div', { className: 'dsh-ac-body' }, busy ? renderBusy() : renderDeleteBackupConfirm())
           } else if (showingConfirm) {
             body = h('div', { className: 'dsh-ac-body' }, busy ? renderBusy() : renderConfirm())
           } else if (showingBusy) {
@@ -1942,6 +2057,18 @@ const CSS = `
                         'data-ac-confirm': '',
                         onClick: () => void store.confirmDelete(),
                       }, h(TrashIcon, { size: 15 }), t('confirm.action', { count: s.selected.size }))))
+          } else if (showingBackupConfirm) {
+            footer = busy
+              ? null
+              : h('div', { className: 'dsh-ac-footer' },
+                h('div', { className: 'dsh-ac-footerActions' },
+                  h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', 'data-ac-back': '', onClick: () => store.cancelDeleteBackup() }, t('confirm.back')),
+                  h('button', {
+                    type: 'button',
+                    className: 'dsh-ac-btn dsh-ac-btn--danger',
+                    'data-ac-confirm': '',
+                    onClick: () => void store.confirmDeleteBackup(),
+                  }, h(TrashIcon, { size: 15 }), t('confirm.deleteBackupAction'))))
           } else if (showingBusy) {
             footer = null
           } else if (s.tab === 'backups') {
@@ -1977,7 +2104,9 @@ const CSS = `
           if (busy) {
             announcement = s.busyAction === 'backup'
               ? t('sr.backingUp', { count: s.selected.size })
-              : s.busyAction === 'restore' ? t('sr.restoring') : t('sr.deleting', { count: s.selected.size })
+              : s.busyAction === 'restore' ? t('sr.restoring')
+                : s.busyAction === 'delete-backup' ? t('sr.deletingBackup', { title: s.pendingDeleteBackup?.title ?? '' })
+                  : t('sr.deleting', { count: s.selected.size })
           } else if (activeOutcome !== null) {
             const info = s.resultKind === 'backup' ? backupSummary(s.results, backupOutcome, t) : s.resultKind === 'restore' ? restoreSummary(s.results, restoreOutcome, t) : resultSummary(s.results, outcome, t)
             announcement = [
@@ -1986,6 +2115,10 @@ const CSS = `
               info.detail,
               s.resultKind === 'delete' && Array.isArray(s.results?.remainingArchived) && s.results.remainingArchived.length > 0 ? t('results.remaining', { count: s.results.remainingArchived.length }) : '',
             ].filter(Boolean).join(' ')
+          } else if (showingBackupConfirm && s.actionError !== null) {
+            announcement = s.actionError
+          } else if (showingBackupConfirm) {
+            announcement = `${t('confirm.deleteBackupBody', { title: s.pendingDeleteBackup.title })} ${t('confirm.deleteBackupWarning')}`
           } else if (showingConfirm && s.actionError !== null) {
             announcement = s.actionError
           } else if (showingConfirm) {
@@ -2000,7 +2133,11 @@ const CSS = `
             announcement = s.actionError
           }
           const assertive = activeOutcome !== null && activeOutcome.tone === 'error'
-          const progressLabel = busy ? t(s.busyAction === 'backup' ? 'backingUp.progress' : s.busyAction === 'restore' ? 'restoring.progress' : 'deleting.progress') : ''
+          const progressLabel = busy
+            ? t(s.busyAction === 'backup' ? 'backingUp.progress'
+              : s.busyAction === 'restore' ? 'restoring.progress'
+                : s.busyAction === 'delete-backup' ? 'deletingBackup.progress' : 'deleting.progress')
+            : ''
           const titleParams = { count: activeOutcome === null ? 0 : activeOutcome.unfinished }
 
           return h(React.Fragment, null,

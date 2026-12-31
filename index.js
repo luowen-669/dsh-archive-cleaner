@@ -25,6 +25,7 @@ const ROUTE = {
   delete: '/archive-cleaner/delete',
   backup: '/archive-cleaner/backup',
   restore: '/archive-cleaner/restore',
+  deleteBackup: '/archive-cleaner/delete-backup',
   settings: '/archive-cleaner/settings',
   pickDirectory: '/archive-cleaner/pick-directory',
   diagnostics: '/archive-cleaner/diagnostics',
@@ -261,7 +262,7 @@ function buildTool(cleaner) {
     description:
       'Inspect, back up, restore, or permanently delete archived DSH sessions. Archived sessions are hidden from normal views but their logs remain on disk. '
       + 'action="list" returns the archive set. action="backup" writes verified backup packages for the specified archived sessionIds (or every archived session when all=true) to backupDir, then removes those originals from DSH; the backup folder is user-selectable and defaults to the saved setting. '
-      + 'action="list_backups" lists valid backup packages in backupDir. action="restore" restores the specified backupIds from backupDir back into the archived list without overwriting existing sessions. '
+      + 'action="list_backups" lists valid backup packages in backupDir. action="restore" restores the specified backupIds from backupDir back into the normal usable workspace list without overwriting existing sessions. action="delete_backup" permanently removes the specified backup packages from backupDir. '
       + 'action="delete" irreversibly deletes the specified archived sessionIds, or every archived session when all=true, without creating a backup. '
       + 'Deletion removes the session log, projection cache, workspace/archive registry entries, and attachments referenced only by the deleted sessions. '
       + 'Only archived sessions can be deleted; unarchived sessions are skipped. On DSH 0.4 a resident archived session is stopped and released before removal: the plugin disposes the Agent handles it tracked, then the Host stops remaining activity and takes the write locks; a subagent or side-conversation descendant set is deleted with its root. The Session executing this request, and a live holder the plugin has no handle for, are skipped. Prefer listing first, then delete with explicit sessionIds.',
@@ -271,8 +272,8 @@ function buildTool(cleaner) {
       properties: {
         action: {
           type: 'string',
-          enum: ['list', 'delete', 'backup', 'list_backups', 'restore'],
-          description: 'list archived sessions, delete them permanently, back them up, list backups, or restore backups.',
+          enum: ['list', 'delete', 'backup', 'list_backups', 'restore', 'delete_backup'],
+          description: 'list archived sessions, delete them permanently, back them up, list backups, restore backups, or delete backup packages.',
         },
         sessionIds: {
           type: 'array',
@@ -290,7 +291,7 @@ function buildTool(cleaner) {
         backupIds: {
           type: 'array',
           items: { type: 'string' },
-          description: 'Backup package ids returned by action="list_backups". Required for action="restore".',
+          description: 'Backup package ids returned by action="list_backups". Required for action="restore" and action="delete_backup".',
         },
       },
       required: ['action'],
@@ -382,7 +383,7 @@ function buildTool(cleaner) {
             ...(args.backupDir === undefined ? {} : { backupDir: args.backupDir }),
           })
           const lines = [
-            `Restored ${result.restoredCount} backup(s); skipped ${result.skippedCount}; failed ${result.failedCount}. Remaining archived: ${result.remainingArchived.length}. Backup folder: ${result.backupDir}`,
+            `Restored ${result.restoredCount} backup(s) into the normal workspace; skipped ${result.skippedCount}; failed ${result.failedCount}. Remaining archived: ${result.remainingArchived.length}. Backup folder: ${result.backupDir}`,
           ]
           for (const row of result.results) {
             const label = typeof row.title === 'string' && row.title !== '' ? ` — ${row.title}` : ''
@@ -395,8 +396,33 @@ function buildTool(cleaner) {
           return { ok: false, action: 'restore', text: `ERROR: ${error instanceof Error ? error.message : String(error)}` }
         }
       }
+      if (args.action === 'delete_backup') {
+        if (!Array.isArray(args.backupIds) || args.backupIds.length === 0 || args.backupIds.some(id => typeof id !== 'string' || id === '')) {
+          return { ok: false, action: 'delete_backup', text: 'ERROR: action="delete_backup" needs a non-empty backupIds array of strings.' }
+        }
+        if (args.backupDir !== undefined && typeof args.backupDir !== 'string') {
+          return { ok: false, action: 'delete_backup', text: 'ERROR: backupDir must be a string.' }
+        }
+        try {
+          const result = await cleaner.deleteBackups({
+            backupIds: args.backupIds,
+            ...(args.backupDir === undefined ? {} : { backupDir: args.backupDir }),
+          })
+          const lines = [
+            `Deleted ${result.deletedCount} backup package(s); failed ${result.failedCount}; reclaimed ${formatBytes(result.freedBytes)}. Backup folder: ${result.backupDir}`,
+          ]
+          for (const row of result.results) {
+            const label = typeof row.title === 'string' && row.title !== '' ? ` — ${row.title}` : ''
+            if (row.status === 'deleted') lines.push(`- DELETED BACKUP ${row.backupId}${label} (${formatBytes(row.freedBytes ?? 0)})`)
+            else lines.push(`- FAILED ${row.backupId}${label}: ${row.code}: ${row.message ?? ''}`)
+          }
+          return { ok: result.ok, action: 'delete_backup', text: lines.join('\n'), summary: result }
+        } catch (error) {
+          return { ok: false, action: 'delete_backup', text: `ERROR: ${error instanceof Error ? error.message : String(error)}` }
+        }
+      }
       if (args.action !== 'delete') {
-        return { ok: false, action: String(args.action ?? ''), text: 'ERROR: action must be "list", "delete", "backup", "list_backups", or "restore".' }
+        return { ok: false, action: String(args.action ?? ''), text: 'ERROR: action must be "list", "delete", "backup", "list_backups", "restore", or "delete_backup".' }
       }
       const hasIds = Array.isArray(args.sessionIds) && args.sessionIds.length > 0
       const all = args.all === true
@@ -687,6 +713,43 @@ export function apply(ctx) {
           }
         },
       }, 'archive-cleaner.restore')
+
+      register({
+        kind: 'exact',
+        path: ROUTE.deleteBackup,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST', 'cache-control': 'no-store' })
+            response.end()
+            return
+          }
+          const body = await readPostJson(request, response)
+          if (body === undefined) return
+          const backupIds = body !== null && typeof body === 'object' && Array.isArray(body.backupIds) ? body.backupIds : undefined
+          if (backupIds === undefined || backupIds.length === 0 || backupIds.length > 1000 || backupIds.some(id => typeof id !== 'string' || id.length === 0 || id.length > 256)) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'backupIds must be a non-empty array of backup ids.' })
+            return
+          }
+          const backupDir = body !== null && typeof body === 'object' ? body.backupDir : undefined
+          if (backupDir !== undefined && (typeof backupDir !== 'string' || backupDir.length > 4096)) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'backupDir must be a path string.' })
+            return
+          }
+          try {
+            const result = await cleaner.deleteBackups({
+              backupIds,
+              ...(backupDir === undefined ? {} : { backupDir }),
+            })
+            sendJson(response, 200, result)
+          } catch (error) {
+            if (error?.code === 'INVALID_REQUEST' || String(error?.code ?? '').startsWith('BACKUP_DIR_')) {
+              sendJson(response, 400, { ok: false, error: 'invalid-request', code: error.code, message: error.message })
+              return
+            }
+            throw error
+          }
+        },
+      }, 'archive-cleaner.delete-backup')
 
       register({
         kind: 'exact',

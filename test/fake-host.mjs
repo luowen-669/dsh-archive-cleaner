@@ -84,6 +84,16 @@ export class FakeRegistry {
     this.archiveCalls = (this.archiveCalls ?? 0) + 1
   }
 
+  async unarchiveSession(id) {
+    if (this.state.archivedSessionIds.includes(id)) {
+      this.state = {
+        ...this.state,
+        archivedSessionIds: this.state.archivedSessionIds.filter(candidate => candidate !== id),
+      }
+    }
+    this.unarchiveCalls = (this.unarchiveCalls ?? 0) + 1
+  }
+
   async readSessionHeader(id) {
     const meta = this.host.discover(id)
     if (meta === undefined) throw new Error(`cannot validate session '${id}': session persistence holds no such session`)

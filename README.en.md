@@ -18,7 +18,7 @@ Archiving in DSH only hides a session from the main list; its logs, attachments,
 
 - **Manage archived window:** the sidebar footer button shows a live archived count. The window has **Archived** and **Backups** tabs, lists title, short ID, update time, log size, and availability, and supports select-all, per-row toggles, a keyboard focus trap, `Esc` to go back or close, and focus restoration.
 - **Back up to a folder you choose, then remove:** select sessions under Archived and choose **Back up selected…**. Type an absolute folder path or choose **Browse…** to open the operating system's folder picker; the location is remembered. A backup contains session logs, subagent and side-conversation sessions, referenced managed attachments (including file aliases), original workspace membership, and workspace order. Every file is hashed with SHA-256 while copying and verified again after writing; originals are removed from DSH only when the whole backup succeeds.
-- **Restore in the same window:** the Backups tab lists valid backups in the chosen folder with title, time, size, session count, and attachment count. **Restore** verifies the package and puts the session back into the archived list at its original workspace position. Existing DSH sessions are never overwritten; damaged, truncated, or modified backups are refused before any DSH file is touched.
+- **Restore or delete backups in the same window:** the Backups tab lists valid backups in the chosen folder with title, time, size, session count, and attachment count. **Restore** verifies the package and puts the session back into its original workspace position, directly in the normal workspace list and immediately usable rather than still archived. **Delete** removes a backup package after a second confirmation, so no manual folder cleanup is needed. Existing DSH sessions are never overwritten; damaged, truncated, or modified backups are refused before any DSH file is touched.
 - **Per-session cleanup:** archived rows gain **Delete permanently…** in their context menu; unarchived rows do not. It reuses the same single-session dialog, warning, and result flow.
 - **Agent tool:** `archived_sessions` supports `list`, `delete`, `backup`, `list_backups`, and `restore`. It returns readable text plus a structured `summary`.
 - **Plugin updates:** after installation from npm, DSH's built-in plugin manager checks for and installs updates; no separate updater or companion bundle is included.
@@ -70,10 +70,11 @@ The footer number counts **all archived sessions**. The `selected / deletable` c
 1. Under **Archived**, select the sessions you want to keep and click **Back up selected…**.
 2. The confirmation page shows the backup location. Edit the path directly, click **Save location**, or click **Browse…** to choose any local or mapped folder. A backup folder cannot be inside DSH's session or attachment storage.
 3. Click **Back up and remove N**. The plugin writes the backup and verifies every file before removing the originals from DSH. The result page shows the backup folder and each session's outcome. If a backup succeeds but an occupied original cannot be removed, it is reported as “Backup saved · original remains” and the backup is kept.
-4. Switch to the **Backups** tab (available even when the archive is empty) to see backups in the chosen folder, then click **Restore** on one. Restored sessions reappear under Archived and stay archived; unarchive them in DSH to continue working with them.
-5. Damaged, truncated, or modified backups are refused before any DSH file is touched. A session whose id already exists in DSH is never overwritten.
+4. Switch to the **Backups** tab (available even when the archive is empty) to see backups in the chosen folder, then click **Restore** on one. Restored sessions return directly to the normal workspace session list and are immediately usable, with no unarchive step.
+5. Click **Delete** on a backup and confirm to permanently remove that package and its log and attachment copies. The original is no longer in DSH, so once the backup is deleted it cannot be restored from it. Other backups and non-backup files in the folder are untouched.
+6. Damaged, truncated, or modified backups are refused before any DSH file is touched. A session whose id already exists in DSH is never overwritten.
 
-Each backup is a self-contained subdirectory of the chosen folder with `manifest.json`, `sessions/<session-id>/…` (the original JSONL directories), and `attachments/…` (managed attachment objects, file objects, and aliases referenced by those sessions). Copy the folder to another drive and point the same window at it to restore from there.
+Each backup is a self-contained subdirectory of the chosen folder with `manifest.json`, `sessions/<session-id>/…` (the original JSONL directories), and `attachments/…` (managed attachment objects, file objects, and aliases referenced by those sessions). Copy the folder to another drive and point the same window at it to restore from there. Backup deletion only removes directories with a valid backup manifest; it never cleans other files.
 
 ### Archived-row context menu
 
@@ -118,7 +119,13 @@ List backups and restore one:
 {"action":"restore","backupIds":["20261231T103000Z-xxxxxxxx-abcd"],"backupDir":"D:/DSH backups"}
 ```
 
-For `backup`, `summary` includes `backedUpCount`, `backupOnlyCount`, `failedCount`, `skippedCount`, `backupDir`, `remainingArchived`, and per-session results. For `restore`, it includes `restoredCount`, `skippedCount`, `failedCount`, and per-backup results. All actions also return readable text.
+Delete backup packages:
+
+```json
+{"action":"delete_backup","backupIds":["20261231T103000Z-xxxxxxxx-abcd"],"backupDir":"D:/DSH backups"}
+```
+
+For `backup`, `summary` includes `backedUpCount`, `backupOnlyCount`, `failedCount`, `skippedCount`, `backupDir`, `remainingArchived`, and per-session results. For `restore`, it includes `restoredCount`, `skippedCount`, `failedCount`, and per-backup results; restored sessions leave the archived set and become usable in the workspace. `delete_backup` includes `deletedCount`, `failedCount`, `freedBytes`, and per-backup results. All actions also return readable text.
 
 ## Deletion boundary
 
