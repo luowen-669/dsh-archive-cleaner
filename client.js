@@ -10,26 +10,108 @@ window.__ModuleLoader__.load({
 
     const DICT = {
       zh: {
-        'footer.label': '清理已归档',
-        'footer.aria': '清理已归档会话（{count} 个）',
+        'footer.label': '管理已归档',
+        'footer.aria': '管理已归档会话（{count} 个）',
         'menu.delete': '永久删除…',
         'menu.aria': '永久删除已归档会话',
-        'dialog.title.all': '清理已归档会话',
-        'dialog.title.one': '永久删除会话',
+        'dialog.title.all': '管理已归档',
+        'dialog.title.one': '管理已归档',
         'dialog.close': '关闭',
         'dialog.loading': '正在读取归档列表…',
         'dialog.loadError': '读取归档列表失败：{message}',
         'dialog.retry': '重试',
         'dialog.empty': '没有已归档的会话。',
-        'dialog.emptyHint': '在会话菜单里选择“归档会话”后，它会出现在这里等待清理。',
+        'dialog.emptyHint': '在会话菜单里选择“归档会话”后，它会出现在这里，可备份或永久删除。',
         'dialog.focusGone': '该会话已不在归档列表中。',
         'dialog.untitled': '未命名会话',
         'dialog.selectAll': '全选',
         'dialog.clearSelection': '取消全选',
         'dialog.selection': '已选 {selected} / {total}',
-        'dialog.deleteButton': '删除所选…',
-        'dialog.deleteButtonCount': '删除 {count} 个会话…',
+        'dialog.deleteButton': '永久删除…',
+        'dialog.deleteButtonCount': '永久删除 {count} 个…',
         'dialog.cancel': '取消',
+        'dialog.backupButton': '备份所选…',
+        'dialog.backupButtonCount': '备份 {count} 个…',
+        'tabs.archived': '已归档 {count}',
+        'tabs.backups': '备份 {count}',
+        'dialog.backupLocation': '备份位置',
+        'dialog.backupLocationPlaceholder': '输入或选择备份文件夹的绝对路径',
+        'dialog.backupLocationHint': '备份会写入此文件夹；写入并校验后才移出原会话，恢复入口也在这里。',
+        'dialog.saveLocation': '保存位置',
+        'dialog.browse': '浏览…',
+        'dialog.browsing': '正在打开文件夹选择器…',
+        'dialog.savingLocation': '正在保存…',
+        'dialog.locationSaved': '备份位置已保存。',
+        'dialog.backupsLoading': '正在读取备份…',
+        'dialog.backupsEmpty': '这个位置还没有备份。',
+        'dialog.backupsEmptyHint': '在“已归档”中选择会话并点击“备份所选…”，备份会保存在这里，之后可以恢复回归档列表。',
+        'dialog.backupsError': '读取备份失败：{message}',
+        'dialog.backupUntitled': '未命名会话',
+        'dialog.backupMeta': '{date} · {size} · {sessions} 个会话',
+        'dialog.backupAttachments': '附件 {count} 个',
+        'dialog.backupIncomplete': '附件清单不完整',
+        'dialog.restoreButton': '恢复',
+        'dialog.restoreAria': '恢复备份：{title}',
+        'dialog.refreshBackups': '刷新备份',
+        'dialog.backupCount': '{count} 个备份',
+        'confirm.backupTitle': '确认备份并移出归档',
+        'confirm.backupBody': '将备份 {count} 个已归档会话到以下文件夹：',
+        'confirm.backupNote': '备份包含会话日志、子代理与分支会话，以及它们引用的附件。写入并校验成功后，原会话会从 DSH 中移除，以释放占用空间。',
+        'confirm.backupRestoreHint': '之后可在“备份”中随时恢复回归档列表。',
+        'confirm.backupAction': '备份并移除 {count} 个',
+        'confirm.backupLocationMissing': '请先填写备份位置。',
+        'backingUp.title': '正在备份并移出归档…',
+        'backingUp.body': '正在写入并校验 {count} 个会话的备份，然后移除原会话。请保持窗口开启。',
+        'backingUp.progress': '正在备份会话',
+        'restoring.title': '正在恢复备份…',
+        'restoring.body': '正在校验并恢复所选备份，请保持窗口开启。',
+        'restoring.progress': '正在恢复备份',
+        'sr.backingUp': '正在备份 {count} 个会话，请稍候。',
+        'sr.restoring': '正在恢复备份，请稍候。',
+        'results.backupTitle': '备份完成',
+        'results.backupPartialTitle': '备份完成，但部分原会话未移除',
+        'results.backupFailedTitle': '备份失败',
+        'results.backupNoneTitle': '没有会话被备份',
+        'results.backupOnlyTitle': '备份已保存，但原会话仍在',
+        'results.backupSummary': '已备份并移出 {count} 个会话，释放 {size}。',
+        'results.backupSummaryPlain': '已备份并移出 {count} 个会话。',
+        'results.backupSummaryWithUndone': '已备份并移出 {done} 个会话；{kept} 个备份已保存但原会话仍在；失败 {failed}，跳过 {skipped}。',
+        'results.backupSummaryNone': '没有会话被备份（失败 {failed}，跳过 {skipped}）。',
+        'results.backupPath': '备份保存在：{path}',
+        'results.backupRestoreHint': '可在“备份”标签页中恢复。',
+        'results.status.backed-up': '已备份并移出',
+        'results.status.backup-only': '备份已保存 · 原会话仍在',
+        'results.backupOnlyDetail': '备份已保存到所选位置，但原会话未能移出：{message}',
+        'results.restoreTitle': '恢复完成',
+        'results.restorePartialTitle': '部分备份未恢复',
+        'results.restoreFailedTitle': '恢复失败',
+        'results.restoreNoneTitle': '没有备份被恢复',
+        'results.restoreSummary': '已恢复 {count} 个备份回归档列表。',
+        'results.restoreSummaryWithUndone': '已恢复 {done} 个备份；{skipped} 个跳过，{failed} 个失败。',
+        'results.restoreSummaryNone': '没有备份被恢复（失败 {failed}，跳过 {skipped}）。',
+        'results.restoreNote': '恢复的会话仍处于归档状态，可在 DSH 中取消归档后继续使用。',
+        'results.status.restored': '已恢复',
+        'results.restoredMembers': '{count} 个会话',
+        'reason.not-on-disk': '磁盘上已经没有该会话文件，无法备份。',
+        'reason.session-resident': '会话仍驻留在内存中，请先关闭后再备份。',
+        'reason.backup-failed': '备份失败：{message}',
+        'reason.backup_corrupt': '备份校验失败，文件可能已损坏或被修改。',
+        'reason.invalid_backup': '备份清单包含无效路径或字段。',
+        'reason.restore-failed': '恢复失败：{message}',
+        'reason.registry-restore-failed': '会话文件已恢复，但归档登记未能更新。',
+        'reason.already-exists': '该会话已存在于 DSH 中，未覆盖。',
+        'reason.invalid-backup': '备份清单缺失或无效。',
+        'reason.invalid-backup-id': '不是有效的备份标识。',
+        'error.backupUnknown': '未收到备份结果；操作可能仍在进行。请刷新备份列表和归档列表确认实际状态后再决定是否重试。',
+        'error.restoreUnknown': '未收到恢复结果；操作可能仍在进行。请刷新备份列表和归档列表确认实际状态。',
+        'warning.session-stat': '读取会话文件状态失败',
+        'warning.attachment-scan': '无法读取日志以识别附件',
+        'warning.member-already-exists': '备份中的部分子会话已存在，已跳过',
+        'warning.workspace-missing': '原工作区已不存在，会话未挂回工作区',
+        'warning.workspace-attach': '会话未能挂回原工作区',
+        'warning.workspace-order': '会话在工作区中的顺序未能恢复',
+        'warning.registry-restore': '归档登记未能更新',
+        'warning.delete-failed': '移除原会话失败',
         'dialog.badge.inUse': '使用中',
         'dialog.badge.registryOnly': '仅剩登记',
         'dialog.badge.unreadable': '日志不可读',
@@ -110,26 +192,108 @@ window.__ModuleLoader__.load({
         'error.generic': '操作失败：{message}',
       },
       en: {
-        'footer.label': 'Clean archived',
-        'footer.aria': 'Clean archived sessions ({count})',
+        'footer.label': 'Manage archived',
+        'footer.aria': 'Manage archived sessions ({count})',
         'menu.delete': 'Delete permanently…',
         'menu.aria': 'Permanently delete archived session',
-        'dialog.title.all': 'Clean archived sessions',
-        'dialog.title.one': 'Delete session permanently',
+        'dialog.title.all': 'Manage archived',
+        'dialog.title.one': 'Manage archived',
         'dialog.close': 'Close',
         'dialog.loading': 'Reading archived sessions…',
         'dialog.loadError': 'Could not read archived sessions: {message}',
         'dialog.retry': 'Retry',
         'dialog.empty': 'No archived sessions.',
-        'dialog.emptyHint': 'Archive a session from its menu and it will wait here to be cleaned.',
+        'dialog.emptyHint': 'Archive a session from its menu and it will appear here, ready to back up or delete permanently.',
         'dialog.focusGone': 'This session is no longer archived.',
         'dialog.untitled': 'Untitled session',
         'dialog.selectAll': 'Select all',
         'dialog.clearSelection': 'Clear selection',
         'dialog.selection': '{selected} of {total} selected',
-        'dialog.deleteButton': 'Delete selected…',
-        'dialog.deleteButtonCount': 'Delete {count} session(s)…',
+        'dialog.deleteButton': 'Delete permanently…',
+        'dialog.deleteButtonCount': 'Delete {count} permanently…',
         'dialog.cancel': 'Cancel',
+        'dialog.backupButton': 'Back up selected…',
+        'dialog.backupButtonCount': 'Back up {count}…',
+        'tabs.archived': 'Archived {count}',
+        'tabs.backups': 'Backups {count}',
+        'dialog.backupLocation': 'Backup location',
+        'dialog.backupLocationPlaceholder': 'Type or choose an absolute folder path for backups',
+        'dialog.backupLocationHint': 'Backups are written here. Originals are removed only after a verified write; restores are available here too.',
+        'dialog.saveLocation': 'Save location',
+        'dialog.browse': 'Browse…',
+        'dialog.browsing': 'Opening the folder picker…',
+        'dialog.savingLocation': 'Saving…',
+        'dialog.locationSaved': 'Backup location saved.',
+        'dialog.backupsLoading': 'Reading backups…',
+        'dialog.backupsEmpty': 'No backups in this folder yet.',
+        'dialog.backupsEmptyHint': 'Select sessions under Archived and choose Back up selected…; backups are saved here and can be restored to the archive list later.',
+        'dialog.backupsError': 'Could not read backups: {message}',
+        'dialog.backupUntitled': 'Untitled session',
+        'dialog.backupMeta': '{date} · {size} · {sessions} session(s)',
+        'dialog.backupAttachments': '{count} attachment(s)',
+        'dialog.backupIncomplete': 'Attachment list incomplete',
+        'dialog.restoreButton': 'Restore',
+        'dialog.restoreAria': 'Restore backup: {title}',
+        'dialog.refreshBackups': 'Refresh backups',
+        'dialog.backupCount': '{count} backup(s)',
+        'confirm.backupTitle': 'Confirm backup and removal',
+        'confirm.backupBody': 'Back up {count} archived session(s) to this folder:',
+        'confirm.backupNote': 'The backup contains session logs, subagent and side-conversation sessions, and the attachments they reference. Only after the write is verified are the originals removed from DSH to reclaim space.',
+        'confirm.backupRestoreHint': 'You can restore them to the archive list from Backups at any time.',
+        'confirm.backupAction': 'Back up and remove {count}',
+        'confirm.backupLocationMissing': 'Choose a backup location first.',
+        'backingUp.title': 'Backing up and removing…',
+        'backingUp.body': 'Writing and verifying backups for {count} session(s), then removing the originals. Keep this window open.',
+        'backingUp.progress': 'Backing up sessions',
+        'restoring.title': 'Restoring backups…',
+        'restoring.body': 'Verifying and restoring the selected backups. Keep this window open.',
+        'restoring.progress': 'Restoring backups',
+        'sr.backingUp': 'Backing up {count} session(s). Please wait.',
+        'sr.restoring': 'Restoring backups. Please wait.',
+        'results.backupTitle': 'Backup complete',
+        'results.backupPartialTitle': 'Backups written, but some originals were not removed',
+        'results.backupFailedTitle': 'Backup failed',
+        'results.backupNoneTitle': 'Nothing was backed up',
+        'results.backupOnlyTitle': 'Backups saved, but the originals remain',
+        'results.backupSummary': 'Backed up and removed {count} session(s), reclaiming {size}.',
+        'results.backupSummaryPlain': 'Backed up and removed {count} session(s).',
+        'results.backupSummaryWithUndone': 'Backed up and removed {done} session(s); {kept} backup(s) saved but the original remains; {failed} failed, {skipped} skipped.',
+        'results.backupSummaryNone': 'No sessions were backed up ({failed} failed, {skipped} skipped).',
+        'results.backupPath': 'Backups are stored at: {path}',
+        'results.backupRestoreHint': 'Restore them from the Backups tab.',
+        'results.status.backed-up': 'Backed up and removed',
+        'results.status.backup-only': 'Backup saved · original remains',
+        'results.backupOnlyDetail': 'The backup was saved to the chosen folder, but the original could not be removed: {message}',
+        'results.restoreTitle': 'Restore complete',
+        'results.restorePartialTitle': 'Some backups were not restored',
+        'results.restoreFailedTitle': 'Restore failed',
+        'results.restoreNoneTitle': 'No backups were restored',
+        'results.restoreSummary': 'Restored {count} backup(s) to the archive list.',
+        'results.restoreSummaryWithUndone': 'Restored {done} backup(s); {skipped} skipped, {failed} failed.',
+        'results.restoreSummaryNone': 'No backups were restored ({failed} failed, {skipped} skipped).',
+        'results.restoreNote': 'Restored sessions stay archived. Unarchive them in DSH to continue working with them.',
+        'results.status.restored': 'Restored',
+        'results.restoredMembers': '{count} session(s)',
+        'reason.not-on-disk': 'No session files remain on disk, so there is nothing to back up.',
+        'reason.session-resident': 'The session is still resident in memory. Close it before backing up.',
+        'reason.backup-failed': 'Backup failed: {message}',
+        'reason.backup_corrupt': 'Backup verification failed; a file may be truncated or modified.',
+        'reason.invalid_backup': 'The backup manifest contains an invalid path or field.',
+        'reason.restore-failed': 'Restore failed: {message}',
+        'reason.registry-restore-failed': 'Session files were restored, but the archive registry could not be updated.',
+        'reason.already-exists': 'This session already exists in DSH; nothing was overwritten.',
+        'reason.invalid-backup': 'The backup manifest is missing or invalid.',
+        'reason.invalid-backup-id': 'Not a valid backup identifier.',
+        'error.backupUnknown': 'No backup result was received; the operation may still be running. Refresh both lists to confirm what actually happened before retrying.',
+        'error.restoreUnknown': 'No restore result was received; the operation may still be running. Refresh both lists to confirm the actual state.',
+        'warning.session-stat': 'Session file state could not be read',
+        'warning.attachment-scan': 'A log could not be read to identify its attachments',
+        'warning.member-already-exists': 'A sub-session in the backup already existed and was skipped',
+        'warning.workspace-missing': 'The original workspace no longer exists; sessions were not reattached',
+        'warning.workspace-attach': 'A session could not be reattached to its workspace',
+        'warning.workspace-order': 'Workspace session order could not be restored',
+        'warning.registry-restore': 'The archive registry could not be updated',
+        'warning.delete-failed': 'The original session could not be removed',
         'dialog.badge.inUse': 'In use',
         'dialog.badge.registryOnly': 'Registry only',
         'dialog.badge.unreadable': 'Unreadable log',
@@ -477,6 +641,62 @@ const CSS = `
 .dsh-ac-warningHeading { color: var(--dsh-ac-warn-text); font-weight: 500; }
 .dsh-ac-warningList { margin: 4px 0 0; padding-left: 18px; }
 .dsh-ac-warningList li { margin: 1px 0; }
+.dsh-ac-tabs {
+  flex: none; display: flex; align-items: center; gap: 4px; padding: 0 24px 10px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l1);
+}
+.dsh-ac-tab {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border: none; border-radius: var(--dsw-radius-md, 8px); background: transparent;
+  color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; line-height: 20px;
+  cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.dsh-ac-tab[aria-selected='true'] {
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary); font-weight: 500;
+}
+@media (hover: hover) { .dsh-ac-tab:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); } }
+.dsh-ac-tab:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.dsh-ac-tab:disabled { opacity: 0.4; cursor: not-allowed; }
+.dsh-ac-location { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 4px 24px 0; }
+.dsh-ac-locationLabel { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.dsh-ac-locationRow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dsh-ac-input {
+  flex: 1; min-width: 0; box-sizing: border-box; height: 34px; padding: 0 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 13px; line-height: 20px;
+}
+.dsh-ac-input::placeholder { color: var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary)); }
+.dsh-ac-input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.dsh-ac-input:disabled { opacity: 0.55; }
+.dsh-ac-locationHint { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.dsh-ac-locationActions { display: flex; align-items: center; gap: 6px; flex: none; }
+.dsh-ac-backupList {
+  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+  margin: 0; padding: 4px; list-style: none; border-radius: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
+}
+.dsh-ac-backupRow {
+  display: flex; align-items: center; gap: 10px; padding: 10px;
+  border-radius: var(--dsw-radius-md, 8px);
+}
+.dsh-ac-backupRow + .dsh-ac-backupRow { border-top: 0.5px solid var(--dsw-alias-border-l1); border-radius: 0 0 var(--dsw-radius-md, 8px) var(--dsw-radius-md, 8px); }
+.dsh-ac-backupInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dsh-ac-backupTitle { color: var(--dsw-alias-label-primary); font-size: 14px; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-ac-backupMeta { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.dsh-ac-backupBadge { color: var(--dsh-ac-warn-text); }
+.dsh-ac-footer.is-wrap { flex-wrap: wrap; row-gap: 8px; }
+.dsh-ac-btn--small { height: 32px; padding: 0 12px; font-size: 13px; }
+.dsh-ac-pathBox {
+  margin: 0; padding: 8px 10px; border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere;
+}
+.dsh-ac-alert.is-success {
+  color: var(--dsh-ac-success-text);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent);
+}
 @keyframes dsh-ac-spin { to { transform: rotate(360deg); } }
 @keyframes dsh-ac-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dsh-ac-rise { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
@@ -521,6 +741,22 @@ const CSS = `
         h('path', { d: 'M5 8.5v9.3A2.2 2.2 0 0 0 7.2 20h9.6a2.2 2.2 0 0 0 2.2-2.2V8.5' }),
         h('path', { d: 'M9.5 13h5' }))
     }
+    function BackupIcon({ size = 16 }) {
+      return h(Svg, { size },
+        h('path', { d: 'M12 3v11' }),
+        h('path', { d: 'M7.5 9.5L12 14l4.5-4.5' }),
+        h('path', { d: 'M4 16.5v1.8A1.7 1.7 0 0 0 5.7 20h12.6a1.7 1.7 0 0 0 1.7-1.7v-1.8' }))
+    }
+    function RestoreIcon({ size = 16 }) {
+      return h(Svg, { size },
+        h('path', { d: 'M12 14V3' }),
+        h('path', { d: 'M7.5 7.5L12 3l4.5 4.5' }),
+        h('path', { d: 'M4 16.5v1.8A1.7 1.7 0 0 0 5.7 20h12.6a1.7 1.7 0 0 0 1.7-1.7v-1.8' }))
+    }
+    function FolderIcon({ size = 16 }) {
+      return h(Svg, { size },
+        h('path', { d: 'M3.5 7.2A1.7 1.7 0 0 1 5.2 5.5h4l1.8 2h7.8a1.7 1.7 0 0 1 1.7 1.7v7.6a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z' }))
+    }
 
     function createStore(api, t) {
       let state = {
@@ -529,9 +765,23 @@ const CSS = `
         phase: 'idle',
         items: [],
         selected: new Set(),
+        tab: 'archived',
+        backupDir: '',
+        defaultBackupDir: '',
+        backupDirDirty: false,
+        backups: [],
+        backupsPhase: 'idle',
+        backupsError: null,
+        savingLocation: false,
+        picking: false,
+        locationNotice: null,
         confirming: false,
+        confirmKind: null,
         deleting: false,
+        busyAction: null,
+        restoreTargetId: null,
         results: null,
+        resultKind: null,
         loadError: null,
         actionError: null,
         unknownOutcome: false,
@@ -549,20 +799,42 @@ const CSS = `
         return t('error.generic', { message: error instanceof Error ? error.message : String(error) })
       }
 
-      async function refresh() {
+      function hostFailure(error) {
+        if (error && error.code === 'timeout') return t('error.timeout')
+        if (error && error.code === 'network') return t('error.network')
+        return error instanceof Error && error.message ? error.message : String(error)
+      }
+
+      async function refresh(preserveSelection = false) {
         const mine = ++sequence
-        set({ phase: state.items.length === 0 ? 'loading' : 'ready', loadError: null, actionError: null, unknownOutcome: false })
+        set({
+          phase: state.items.length === 0 ? 'loading' : 'ready',
+          backupsPhase: state.backups.length === 0 ? 'loading' : 'ready',
+          loadError: null, actionError: null, unknownOutcome: false,
+        })
         try {
-          const data = await api('/archive-cleaner/state', { method: 'GET', timeoutMs: 30000 })
+          const query = state.backupDirDirty && state.backupDir.trim() !== ''
+            ? `?backupDir=${encodeURIComponent(state.backupDir.trim())}`
+            : ''
+          const data = await api(`/archive-cleaner/state${query}`, { method: 'GET', timeoutMs: 30000 })
           if (mine !== sequence) return
           const all = Array.isArray(data?.items) ? data.items : []
           const visible = state.focusIds === null ? all : all.filter(item => state.focusIds.includes(item.id))
-          const selected = new Set()
-          for (const item of visible) if (item.deletable !== false) selected.add(item.id)
-          set({ phase: 'ready', items: visible, selected, loadError: null })
+          const selected = preserveSelection
+            ? new Set(visible.filter(item => state.selected.has(item.id) && item.deletable !== false).map(item => item.id))
+            : new Set(visible.filter(item => item.deletable !== false).map(item => item.id))
+          const effectiveDir = typeof data?.settings?.backupDir === 'string' ? data.settings.backupDir : state.backupDir
+          set({
+            phase: 'ready', items: visible, selected, loadError: null,
+            backups: Array.isArray(data?.backups) ? data.backups : [],
+            backupsError: typeof data?.backupsError === 'string' ? data.backupsError : null,
+            backupsPhase: 'ready',
+            ...(state.backupDirDirty ? {} : { backupDir: effectiveDir }),
+            defaultBackupDir: typeof data?.settings?.defaultBackupDir === 'string' ? data.settings.defaultBackupDir : state.defaultBackupDir,
+          })
         } catch (error) {
           if (mine !== sequence) return
-          set({ phase: 'error', loadError: failure(error) })
+          set({ phase: 'error', backupsPhase: 'error', loadError: failure(error), backupsError: failure(error) })
         }
       }
 
@@ -570,8 +842,12 @@ const CSS = `
         sequence += 1
         const focus = Array.isArray(focusIds) && focusIds.length > 0 ? [...focusIds] : null
         state = {
+          ...state,
           open: true, focusIds: focus, phase: 'loading', items: [], selected: new Set(),
-          confirming: false, deleting: false, results: null, loadError: null, actionError: null, unknownOutcome: false,
+          tab: 'archived', backupDirDirty: false, backups: [], backupsPhase: 'loading', backupsError: null,
+          savingLocation: false, picking: false, locationNotice: null,
+          confirming: false, confirmKind: null, deleting: false, busyAction: null, restoreTargetId: null,
+          results: null, resultKind: null, loadError: null, actionError: null, unknownOutcome: false,
         }
         emit()
         void refresh()
@@ -580,7 +856,93 @@ const CSS = `
       function close() {
         if (state.deleting) return
         sequence += 1
-        set({ open: false, confirming: false, results: null, actionError: null, loadError: null, unknownOutcome: false })
+        set({
+          open: false, confirming: false, confirmKind: null, results: null, resultKind: null,
+          actionError: null, loadError: null, unknownOutcome: false, restoreTargetId: null, locationNotice: null,
+        })
+      }
+
+      function setTab(tab) {
+        if (state.deleting || state.confirming || (tab !== 'archived' && tab !== 'backups')) return
+        set({ tab, actionError: null, locationNotice: null })
+      }
+
+      function setBackupDir(value) {
+        if (state.deleting || state.savingLocation || state.picking) return
+        set({ backupDir: String(value ?? ''), backupDirDirty: true, actionError: null, locationNotice: null, backupsError: null })
+      }
+
+      async function commitBackupDir(showNotice = false) {
+        if (state.deleting || state.savingLocation || state.picking) return false
+        const value = state.backupDir.trim()
+        if (value === '') {
+          set({ actionError: t('confirm.backupLocationMissing') })
+          return false
+        }
+        set({ savingLocation: true, actionError: null, locationNotice: null })
+        try {
+          const data = await api('/archive-cleaner/settings', {
+            method: 'POST', timeoutMs: 30000,
+            headers: { 'content-type': 'application/json', [PROTOCOL_HEADER]: '1' },
+            body: JSON.stringify({ backupDir: value }),
+          })
+          set({
+            savingLocation: false, backupDirDirty: false,
+            backupDir: data.settings?.backupDir ?? value,
+            defaultBackupDir: data.settings?.defaultBackupDir ?? state.defaultBackupDir,
+            backups: Array.isArray(data.backups) ? data.backups : [],
+            backupsPhase: 'ready', backupsError: null, actionError: null,
+            locationNotice: showNotice ? t('dialog.locationSaved') : null,
+          })
+          return true
+        } catch (error) {
+          set({ savingLocation: false, actionError: hostFailure(error) })
+          return false
+        }
+      }
+
+      async function browseBackupDir() {
+        if (state.deleting || state.picking || state.savingLocation) return
+        set({ picking: true, actionError: null, locationNotice: null })
+        try {
+          const picked = await api('/archive-cleaner/pick-directory', {
+            method: 'POST', timeoutMs: 660000,
+            headers: { 'content-type': 'application/json', [PROTOCOL_HEADER]: '1' },
+            body: JSON.stringify({ initialDir: state.backupDir.trim() }),
+          })
+          if (!picked?.ok) {
+            set({ picking: false, actionError: picked?.message ?? t('dialog.browsing') })
+            return
+          }
+          if (picked.cancelled || typeof picked.path !== 'string' || picked.path === '') {
+            set({ picking: false })
+            return
+          }
+          state = { ...state, picking: false, backupDir: picked.path, backupDirDirty: true, actionError: null }
+          emit()
+          await commitBackupDir(true)
+        } catch (error) {
+          set({ picking: false, actionError: failure(error) })
+        }
+      }
+
+      async function refreshBackups() {
+        if (state.deleting || state.savingLocation || state.picking) return
+        set({ backupsPhase: 'loading', backupsError: null, actionError: null, locationNotice: null })
+        try {
+          const query = state.backupDirDirty && state.backupDir.trim() !== ''
+            ? `?backupDir=${encodeURIComponent(state.backupDir.trim())}`
+            : ''
+          const data = await api(`/archive-cleaner/state${query}`, { method: 'GET', timeoutMs: 30000 })
+          set({
+            backups: Array.isArray(data?.backups) ? data.backups : [],
+            backupsError: typeof data?.backupsError === 'string' ? data.backupsError : null,
+            backupsPhase: 'ready',
+            ...(state.backupDirDirty ? {} : { backupDir: typeof data?.settings?.backupDir === 'string' ? data.settings.backupDir : state.backupDir }),
+          })
+        } catch (error) {
+          set({ backupsPhase: 'error', backupsError: failure(error) })
+        }
       }
 
       function toggle(id) {
@@ -603,9 +965,10 @@ const CSS = `
         set({ selected: new Set(), actionError: null })
       }
 
-      function askConfirm() {
+      function askConfirm(kind = 'delete') {
         if (state.deleting || state.phase !== 'ready' || state.selected.size === 0) return
-        set({ confirming: true, actionError: null, unknownOutcome: false })
+        if (kind !== 'delete' && kind !== 'backup') return
+        set({ confirming: true, confirmKind: kind, actionError: null, unknownOutcome: false })
       }
 
       function backFromConfirm() {
@@ -614,24 +977,24 @@ const CSS = `
           void reloadAfterUnknown()
           return
         }
-        set({ confirming: false, actionError: null, unknownOutcome: false })
+        set({ confirming: false, confirmKind: null, actionError: null, unknownOutcome: false })
       }
 
       async function reloadAfterUnknown() {
         if (state.deleting) return
-        set({ confirming: false, actionError: null, unknownOutcome: false, results: null })
+        set({ confirming: false, confirmKind: null, actionError: null, unknownOutcome: false, results: null, resultKind: null })
         await refresh()
       }
 
       function backToList() {
         if (state.deleting) return
-        set({ confirming: false, results: null, actionError: null })
+        set({ confirming: false, confirmKind: null, results: null, resultKind: null, actionError: null })
       }
 
       async function confirmDelete() {
         if (state.deleting || state.selected.size === 0) return
         const ids = [...state.selected]
-        set({ deleting: true, confirming: true, actionError: null, unknownOutcome: false })
+        set({ deleting: true, confirming: true, confirmKind: 'delete', busyAction: 'delete', actionError: null, unknownOutcome: false })
         try {
           const result = await api('/archive-cleaner/delete', {
             method: 'POST',
@@ -649,20 +1012,93 @@ const CSS = `
           })
           const nextSelection = new Set(kept.filter(item => byId.has(item.id) && item.deletable !== false).map(item => item.id))
           set({
-            deleting: false, confirming: false, results: result, items: kept, selected: nextSelection, actionError: null, unknownOutcome: false,
+            deleting: false, confirming: false, confirmKind: null, busyAction: null,
+            results: result, resultKind: 'delete', items: kept, selected: nextSelection, actionError: null, unknownOutcome: false,
           })
         } catch (error) {
           const unknown = error?.code === 'timeout' || error?.code === 'network'
           set({
             deleting: false,
             confirming: true,
+            busyAction: null,
             unknownOutcome: unknown,
             actionError: unknown ? t('error.deleteUnknown') : failure(error),
           })
         }
       }
 
-      return { getSnapshot, subscribe, open, close, refresh, toggle, selectAll, clearSelection, askConfirm, backFromConfirm, reloadAfterUnknown, backToList, confirmDelete }
+      async function confirmBackup() {
+        if (state.deleting || state.selected.size === 0) return
+        const ids = [...state.selected]
+        const backupDir = state.backupDir.trim()
+        if (backupDir === '') {
+          set({ actionError: t('confirm.backupLocationMissing') })
+          return
+        }
+        set({ deleting: true, confirming: true, confirmKind: 'backup', busyAction: 'backup', actionError: null, unknownOutcome: false, locationNotice: null })
+        try {
+          const result = await api('/archive-cleaner/backup', {
+            method: 'POST', timeoutMs: 600000,
+            headers: { 'content-type': 'application/json', [PROTOCOL_HEADER]: '1' },
+            body: JSON.stringify({ ids, backupDir }),
+          })
+          const byId = new Map((Array.isArray(result?.results) ? result.results : []).map(row => [row.id, row]))
+          const kept = state.items.filter((item) => {
+            const row = byId.get(item.id)
+            if (row === undefined) return true
+            if (row.status === 'backed-up') return false
+            if (row.code === 'not-archived' || row.code === 'invalid-id') return false
+            return true
+          })
+          const nextSelection = new Set(kept.filter(item => byId.has(item.id) && item.deletable !== false && byId.get(item.id)?.status !== 'skipped').map(item => item.id))
+          set({
+            deleting: false, confirming: false, confirmKind: null, busyAction: null,
+            results: result, resultKind: 'backup', items: kept, selected: nextSelection,
+            actionError: null, unknownOutcome: false, backupsPhase: 'loading',
+            backupDir: result.backupDir ?? state.backupDir, backupDirDirty: false,
+          })
+          void refresh(true)
+        } catch (error) {
+          const unknown = error?.code === 'timeout' || error?.code === 'network'
+          set({
+            deleting: false, confirming: true, busyAction: null, unknownOutcome: unknown,
+            actionError: unknown ? t('error.backupUnknown') : hostFailure(error),
+          })
+        }
+      }
+
+      async function restoreBackup(backupId) {
+        if (state.deleting || typeof backupId !== 'string' || backupId === '') return
+        set({
+          deleting: true, busyAction: 'restore', restoreTargetId: backupId,
+          confirming: false, confirmKind: null, results: null, resultKind: null,
+          actionError: null, unknownOutcome: false, locationNotice: null,
+        })
+        try {
+          const result = await api('/archive-cleaner/restore', {
+            method: 'POST', timeoutMs: 600000,
+            headers: { 'content-type': 'application/json', [PROTOCOL_HEADER]: '1' },
+            body: JSON.stringify({ backupIds: [backupId], backupDir: state.backupDir.trim() }),
+          })
+          set({
+            deleting: false, busyAction: null, restoreTargetId: null,
+            results: result, resultKind: 'restore', actionError: null, unknownOutcome: false,
+          })
+          void refresh(true)
+        } catch (error) {
+          const unknown = error?.code === 'timeout' || error?.code === 'network'
+          set({
+            deleting: false, busyAction: null, restoreTargetId: null,
+            actionError: unknown ? t('error.restoreUnknown') : hostFailure(error),
+          })
+        }
+      }
+
+      return {
+        getSnapshot, subscribe, open, close, refresh, refreshBackups, toggle, selectAll, clearSelection,
+        askConfirm, backFromConfirm, reloadAfterUnknown, backToList, confirmDelete, confirmBackup, restoreBackup,
+        setTab, setBackupDir, commitBackupDir, browseBackupDir,
+      }
     }
 
     function useDialogState(store) {
@@ -702,7 +1138,7 @@ const CSS = `
       const key = `reason.${String(code ?? '')}`
       const translated = t(key)
       if (translated !== key) {
-        return message && (code === 'internal-error' || code === 'filesystem-delete-failed') ? translated.replace('{message}', message) : translated
+        return message && translated.includes('{message}') ? translated.replaceAll('{message}', String(message)) : translated
       }
       return typeof message === 'string' && message !== '' ? message : String(code ?? '')
     }
@@ -821,6 +1257,118 @@ const CSS = `
       return translated === key ? String(code ?? 'unknown') : translated
     }
 
+    function backupOutcomeOf(result) {
+      const rows = Array.isArray(result?.results) ? result.results : []
+      const backedUp = typeof result?.backedUpCount === 'number' ? result.backedUpCount : rows.filter(row => row.status === 'backed-up').length
+      const backupOnly = typeof result?.backupOnlyCount === 'number' ? result.backupOnlyCount : rows.filter(row => row.status === 'backup-only').length
+      const failed = typeof result?.failedCount === 'number' ? result.failedCount : rows.filter(row => row.status === 'failed').length
+      const skipped = typeof result?.skippedCount === 'number' ? result.skippedCount : rows.filter(row => row.status === 'skipped').length
+      const warningCounts = new Map()
+      const addWarning = (code) => warningCounts.set(code, (warningCounts.get(code) ?? 0) + 1)
+      for (const row of rows) for (const warning of Array.isArray(row?.warnings) ? row.warnings : []) addWarning(warning?.code ?? 'unknown')
+      for (const warning of Array.isArray(result?.attachments?.warnings) ? result.attachments.warnings : []) addWarning(warning?.code ?? 'unknown')
+      const warnings = [...warningCounts.values()].reduce((sum, count) => sum + count, 0)
+      const attachmentsSkipped = result?.attachments?.skipped === true
+      const unfinished = warnings + (attachmentsSkipped ? 1 : 0)
+      let code
+      let tone
+      if (backupOnly > 0) { code = 'backup-only'; tone = 'warning' }
+      else if (failed > 0 && backedUp === 0) { code = 'failed'; tone = 'error' }
+      else if (failed > 0) { code = 'partial-failed'; tone = 'warning' }
+      else if (skipped > 0 && backedUp === 0) { code = 'none'; tone = 'warning' }
+      else if (skipped > 0) { code = 'partial-skipped'; tone = 'warning' }
+      else if (warnings > 0) { code = 'warnings'; tone = 'warning' }
+      else if (backedUp === 0) { code = 'none'; tone = 'warning' }
+      else { code = 'success'; tone = 'success' }
+      return {
+        code, tone, backedUp, backupOnly, failed, skipped, warnings, warningCounts, attachmentsSkipped, unfinished,
+      }
+    }
+
+    function titleKeyOfBackupOutcome(outcome) {
+      switch (outcome.code) {
+        case 'success':
+        case 'warnings':
+          return 'results.backupTitle'
+        case 'backup-only':
+          return 'results.backupOnlyTitle'
+        case 'partial-failed':
+        case 'partial-skipped':
+          return 'results.backupPartialTitle'
+        case 'failed':
+          return 'results.backupFailedTitle'
+        default:
+          return 'results.backupNoneTitle'
+      }
+    }
+
+    function backupSummary(result, outcome, t) {
+      const freed = formattedBytes(result?.freedBytes)
+      const hasFreed = Number.isFinite(result?.freedBytes) && result.freedBytes > 0
+      let summary
+      if (outcome.code === 'success' || outcome.code === 'warnings') {
+        summary = hasFreed
+          ? t('results.backupSummary', { count: outcome.backedUp, size: freed })
+          : t('results.backupSummaryPlain', { count: outcome.backedUp })
+      } else if (outcome.code === 'backup-only' || outcome.code === 'partial-failed' || outcome.code === 'partial-skipped') {
+        summary = t('results.backupSummaryWithUndone', {
+          done: outcome.backedUp, kept: outcome.backupOnly, failed: outcome.failed, skipped: outcome.skipped,
+        })
+      } else {
+        summary = t('results.backupSummaryNone', { failed: outcome.failed, skipped: outcome.skipped })
+      }
+      return { summary, detail: '' }
+    }
+
+    function restoreOutcomeOf(result) {
+      const rows = Array.isArray(result?.results) ? result.results : []
+      const restored = typeof result?.restoredCount === 'number' ? result.restoredCount : rows.filter(row => row.status === 'restored').length
+      const skipped = typeof result?.skippedCount === 'number' ? result.skippedCount : rows.filter(row => row.status === 'skipped').length
+      const failed = typeof result?.failedCount === 'number' ? result.failedCount : rows.filter(row => row.status === 'failed').length
+      const warningCounts = new Map()
+      const addWarning = (code) => warningCounts.set(code, (warningCounts.get(code) ?? 0) + 1)
+      for (const row of rows) for (const warning of Array.isArray(row?.warnings) ? row.warnings : []) addWarning(warning?.code ?? 'unknown')
+      const warnings = [...warningCounts.values()].reduce((sum, count) => sum + count, 0)
+      const unfinished = warnings
+      let code
+      let tone
+      if (failed > 0 && restored === 0) { code = 'failed'; tone = 'error' }
+      else if (failed > 0) { code = 'partial-failed'; tone = 'warning' }
+      else if (skipped > 0 && restored === 0) { code = 'none'; tone = 'warning' }
+      else if (skipped > 0) { code = 'partial-skipped'; tone = 'warning' }
+      else if (restored === 0) { code = 'none'; tone = 'warning' }
+      else if (warnings > 0) { code = 'warnings'; tone = 'warning' }
+      else { code = 'success'; tone = 'success' }
+      return { code, tone, restored, skipped, failed, warnings, warningCounts, unfinished }
+    }
+
+    function titleKeyOfRestoreOutcome(outcome) {
+      switch (outcome.code) {
+        case 'success':
+        case 'warnings':
+          return 'results.restoreTitle'
+        case 'partial-failed':
+        case 'partial-skipped':
+          return 'results.restorePartialTitle'
+        case 'failed':
+          return 'results.restoreFailedTitle'
+        default:
+          return 'results.restoreNoneTitle'
+      }
+    }
+
+    function restoreSummary(result, outcome, t) {
+      let summary
+      if (outcome.code === 'success' || outcome.code === 'warnings') {
+        summary = t('results.restoreSummary', { count: outcome.restored })
+      } else if (outcome.code === 'partial-failed' || outcome.code === 'partial-skipped') {
+        summary = t('results.restoreSummaryWithUndone', { done: outcome.restored, skipped: outcome.skipped, failed: outcome.failed })
+      } else {
+        summary = t('results.restoreSummaryNone', { failed: outcome.failed, skipped: outcome.skipped })
+      }
+      return { summary, detail: '' }
+    }
+
     function attachmentSkippedText(attachments, t) {
       const code = attachments?.reasonCode
       if (typeof code === 'string') {
@@ -843,7 +1391,7 @@ const CSS = `
     }
 
     function ResultMark({ status }) {
-      if (status === 'deleted') return h('span', { className: 'dsh-ac-resultMark is-deleted' }, h(CheckCircleIcon, { size: 16 }))
+      if (status === 'deleted' || status === 'backed-up' || status === 'restored') return h('span', { className: 'dsh-ac-resultMark is-deleted' }, h(CheckCircleIcon, { size: 16 }))
       if (status === 'failed') return h('span', { className: 'dsh-ac-resultMark is-failed' }, h(XCircleIcon, { size: 16 }))
       return h('span', { className: 'dsh-ac-resultMark is-skipped' }, h(WarningIcon, { size: 16 }))
     }
@@ -923,7 +1471,7 @@ const CSS = `
                 title: aria,
                 onClick: () => store.open(),
               },
-              h('span', { className: 'dsh-ac-footIcon' }, h(TrashIcon, { size: wide ? 16 : 18 })),
+              h('span', { className: 'dsh-ac-footIcon' }, h(ArchiveIcon, { size: wide ? 16 : 18 })),
               wide ? h('span', { className: 'dsh-ac-footLabel' }, label) : null,
               wide ? h('span', { className: 'dsh-ac-footCount', 'data-empty': count === 0 ? 'true' : 'false' }, String(count)) : null)))
         }
@@ -966,8 +1514,6 @@ const CSS = `
               let target = previousFocus.current
               previousFocus.current = null
               if (!(target instanceof HTMLElement) || target === document.body || !target.isConnected) {
-                // A row-menu entry or its row may have been removed by a
-                // successful deletion. Fall back to the resident footer button.
                 target = document.querySelector('[data-dsh-archive-cleaner="footer"]')
               }
               if (target && typeof target.focus === 'function') {
@@ -997,21 +1543,27 @@ const CSS = `
             } else if (!root.contains(document.activeElement)) {
               root.focus({ preventScroll: true })
             }
-          }, [open, s.phase, s.confirming, s.deleting, s.results])
+          }, [open, s.phase, s.confirming, s.deleting, s.results, s.tab, s.resultKind, s.backupsPhase])
 
           if (!open) return null
 
           const busy = s.deleting
-          const outcome = s.results !== null ? outcomeOf(s.results) : null
-          const titleKey = outcome !== null
-            ? titleKeyOfOutcome(outcome)
-            : s.deleting
-              ? 'deleting.title'
-              : s.confirming
-                ? (s.unknownOutcome ? 'confirm.titleUnknown' : 'confirm.title')
-                : s.focusIds !== null && s.focusIds.length === 1
-                  ? 'dialog.title.one'
-                  : 'dialog.title.all'
+          const outcome = s.results !== null && s.resultKind === 'delete' ? outcomeOf(s.results) : null
+          const backupOutcome = s.results !== null && s.resultKind === 'backup' ? backupOutcomeOf(s.results) : null
+          const restoreOutcome = s.results !== null && s.resultKind === 'restore' ? restoreOutcomeOf(s.results) : null
+          const activeOutcome = outcome ?? backupOutcome ?? restoreOutcome
+          let titleKey
+          if (s.results !== null) {
+            if (s.resultKind === 'backup') titleKey = titleKeyOfBackupOutcome(backupOutcome)
+            else if (s.resultKind === 'restore') titleKey = titleKeyOfRestoreOutcome(restoreOutcome)
+            else titleKey = titleKeyOfOutcome(outcome)
+          } else if (busy) {
+            titleKey = s.busyAction === 'backup' ? 'backingUp.title' : s.busyAction === 'restore' ? 'restoring.title' : 'deleting.title'
+          } else if (s.confirming) {
+            titleKey = s.unknownOutcome ? 'confirm.titleUnknown' : s.confirmKind === 'backup' ? 'confirm.backupTitle' : 'confirm.title'
+          } else {
+            titleKey = 'dialog.title.all'
+          }
           const titleId = 'dsh-ac-dialog-title'
           const closeLabel = t('dialog.close')
 
@@ -1021,6 +1573,7 @@ const CSS = `
               event.stopPropagation()
               if (busy) return
               if (s.confirming && s.results === null && !s.unknownOutcome) store.backFromConfirm()
+              else if (s.results !== null) store.backToList()
               else store.close()
               return
             }
@@ -1047,7 +1600,51 @@ const CSS = `
 
           const footNote = `${t('dialog.selection', { selected: s.selected.size, total: s.items.filter(item => item.deletable !== false).length })}`
 
-          function renderReady() {
+          function backupLocationField({ compact = false } = {}) {
+            const disabled = busy || s.savingLocation || s.picking
+            return h('div', { className: 'dsh-ac-location', style: compact ? { padding: 0 } : undefined },
+              h('label', { className: 'dsh-ac-locationLabel', htmlFor: 'dsh-ac-backup-location' }, t('dialog.backupLocation')),
+              h('div', { className: 'dsh-ac-locationRow' },
+                h('input', {
+                  id: 'dsh-ac-backup-location',
+                  type: 'text',
+                  className: 'dsh-ac-input',
+                  value: s.backupDir,
+                  placeholder: t('dialog.backupLocationPlaceholder'),
+                  spellCheck: false,
+                  autoComplete: 'off',
+                  disabled,
+                  'aria-describedby': 'dsh-ac-backup-location-hint',
+                  onChange: event => store.setBackupDir(event.target.value),
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      void store.commitBackupDir(true)
+                    }
+                  },
+                }),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-ac-btn dsh-ac-btn--outline dsh-ac-btn--small',
+                  disabled: disabled || !s.backupDirDirty || s.backupDir.trim() === '',
+                  onClick: () => void store.commitBackupDir(true),
+                }, s.savingLocation ? t('dialog.savingLocation') : t('dialog.saveLocation')),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-ac-btn dsh-ac-btn--outline dsh-ac-btn--small',
+                  disabled,
+                  onClick: () => void store.browseBackupDir(),
+                }, h(FolderIcon, { size: 14 }), s.picking ? t('dialog.browsing') : t('dialog.browse'))),
+              h('div', { id: 'dsh-ac-backup-location-hint', className: 'dsh-ac-locationHint' }, t('dialog.backupLocationHint')),
+              s.locationNotice !== null
+                ? h('div', { className: 'dsh-ac-alert is-success', role: 'status' }, h(CheckCircleIcon, { size: 16 }), h('span', null, s.locationNotice))
+                : null,
+              s.actionError !== null && !compact
+                ? h('div', { className: 'dsh-ac-alert', role: 'alert' }, h(WarningIcon, { size: 16 }), h('span', null, s.actionError))
+                : null)
+          }
+
+          function renderReadyArchived() {
             if (s.phase === 'loading') {
               return h('div', { className: 'dsh-ac-state', role: 'status', 'aria-live': 'polite' },
                 h('span', { className: 'dsh-ac-spinner', 'aria-hidden': 'true' }),
@@ -1071,106 +1668,182 @@ const CSS = `
             const allSelected = selectable.length > 0 && selectable.every(item => s.selected.has(item.id))
             const someSelected = selectable.some(item => s.selected.has(item.id))
             const activeLocale = locale.active
+            return h('div', { className: 'dsh-ac-listWrap' },
+              h('div', { className: 'dsh-ac-listBar' },
+                h('label', { className: 'dsh-ac-checkAll' },
+                  h('input', {
+                    type: 'checkbox',
+                    className: 'dsh-ac-check',
+                    checked: allSelected,
+                    disabled: selectable.length === 0,
+                    'aria-label': allSelected ? t('dialog.clearSelection') : t('dialog.selectAll'),
+                    ref: (node) => { if (node) node.indeterminate = someSelected && !allSelected },
+                    onChange: () => { if (allSelected) store.clearSelection(); else store.selectAll() },
+                  }),
+                  h('span', null, allSelected ? t('dialog.clearSelection') : t('dialog.selectAll'))),
+                h('span', { className: 'dsh-ac-mono' }, `${s.selected.size} / ${selectable.length}`)),
+              h('div', { className: 'dsh-ac-list', role: 'group', 'aria-label': t('dialog.title.all') },
+                s.items.map((item) => {
+                  const disabled = item.deletable === false
+                  const checked = s.selected.has(item.id)
+                  const title = titleOf(item, t)
+                  const date = formattedDate(item.updatedAt, activeLocale)
+                  const size = typeof item.sizeBytes === 'number' ? formattedBytes(item.sizeBytes) : ''
+                  const meta = [date, size].filter(Boolean).join(' · ')
+                  const metaId = `dsh-ac-desc-${item.id}`
+                  return h('label', {
+                    key: item.id,
+                    className: 'dsh-ac-row',
+                    'data-dsh-archive-cleaner': 'row',
+                    'data-disabled': disabled ? 'true' : 'false',
+                    'data-checked': checked ? 'true' : 'false',
+                    title: `${title} · ${item.id}`,
+                  },
+                  h('input', {
+                    type: 'checkbox',
+                    className: 'dsh-ac-check',
+                    checked: disabled ? false : checked,
+                    'aria-disabled': disabled ? 'true' : undefined,
+                    'aria-describedby': metaId,
+                    'aria-label': title,
+                    onChange: () => { if (!disabled) store.toggle(item.id) },
+                  }),
+                  h('span', { className: 'dsh-ac-rowText' },
+                    h('span', { className: 'dsh-ac-rowTitle' },
+                      h('span', { className: 'dsh-ac-rowName', title }, title),
+                      h(RowStatusBadge, { item, t })),
+                    h('span', { className: 'dsh-ac-rowMeta', id: metaId },
+                      h('span', { className: 'dsh-ac-mono' }, shortId(item.id)),
+                      meta !== '' ? h('span', { className: 'dsh-ac-mono' }, meta) : null,
+                      disabled ? h('span', { className: 'dsh-ac-reason' }, unavailableReason(item, t)) : null)))
+                })))
+          }
+
+          function renderBackups() {
+            const activeLocale = locale.active
             return h(React.Fragment, null,
-              h('div', { className: 'dsh-ac-listWrap' },
-                h('div', { className: 'dsh-ac-listBar' },
-                  h('label', { className: 'dsh-ac-checkAll' },
-                    h('input', {
-                      type: 'checkbox',
-                      className: 'dsh-ac-check',
-                      checked: allSelected,
-                      disabled: selectable.length === 0,
-                      'aria-label': allSelected ? t('dialog.clearSelection') : t('dialog.selectAll'),
-                      ref: (node) => { if (node) node.indeterminate = someSelected && !allSelected },
-                      onChange: () => { if (allSelected) store.clearSelection(); else store.selectAll() },
-                    }),
-                    h('span', null, allSelected ? t('dialog.clearSelection') : t('dialog.selectAll'))),
-                  h('span', { className: 'dsh-ac-mono' }, `${s.selected.size} / ${selectable.length}`)),
-                h('div', { className: 'dsh-ac-list', role: 'group', 'aria-label': t('dialog.title.all') },
-                  s.items.map((item) => {
-                    const disabled = item.deletable === false
-                    const checked = s.selected.has(item.id)
-                    const title = titleOf(item, t)
-                    const date = formattedDate(item.updatedAt, activeLocale)
-                    const size = typeof item.sizeBytes === 'number' ? formattedBytes(item.sizeBytes) : ''
-                    const meta = [date, size].filter(Boolean).join(' · ')
-                    const metaId = `dsh-ac-desc-${item.id}`
-                    return h('label', {
-                      key: item.id,
-                      className: 'dsh-ac-row',
-                      'data-dsh-archive-cleaner': 'row',
-                      'data-disabled': disabled ? 'true' : 'false',
-                      'data-checked': checked ? 'true' : 'false',
-                      title: `${title} · ${item.id}`,
-                    },
-                    h('input', {
-                      type: 'checkbox',
-                      className: 'dsh-ac-check',
-                      checked: disabled ? false : checked,
-                      'aria-disabled': disabled ? 'true' : undefined,
-                      'aria-describedby': metaId,
-                      'aria-label': title,
-                      onChange: () => { if (!disabled) store.toggle(item.id) },
-                    }),
-                    h('span', { className: 'dsh-ac-rowText' },
-                      h('span', { className: 'dsh-ac-rowTitle' },
-                        h('span', { className: 'dsh-ac-rowName', title }, title),
-                        h(RowStatusBadge, { item, t })),
-                      h('span', { className: 'dsh-ac-rowMeta', id: metaId },
-                        h('span', { className: 'dsh-ac-mono' }, shortId(item.id)),
-                        meta !== '' ? h('span', { className: 'dsh-ac-mono' }, meta) : null,
-                        disabled ? h('span', { className: 'dsh-ac-reason' }, unavailableReason(item, t)) : null)))
-                  }))))
+              backupLocationField(),
+              s.backupsPhase === 'loading'
+                ? h('div', { className: 'dsh-ac-state', role: 'status', 'aria-live': 'polite' },
+                  h('span', { className: 'dsh-ac-spinner', 'aria-hidden': 'true' }),
+                  h('span', null, t('dialog.backupsLoading')))
+                : s.backupsPhase === 'error' || s.backupsError !== null
+                  ? h('div', { className: 'dsh-ac-state', role: 'alert' },
+                    h('span', { className: 'dsh-ac-stateIcon' }, h(WarningIcon, { size: 22 })),
+                    h('span', { className: 'dsh-ac-stateTitle' }, t('dialog.backupsError', { message: s.backupsError ?? '' })),
+                    h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', onClick: () => void store.refreshBackups() }, t('dialog.retry')))
+                  : s.backups.length === 0
+                    ? h('div', { className: 'dsh-ac-state' },
+                      h('span', { className: 'dsh-ac-stateIcon' }, h(ArchiveIcon, { size: 26 })),
+                      h('span', { className: 'dsh-ac-stateTitle' }, t('dialog.backupsEmpty')),
+                      h('span', { className: 'dsh-ac-stateHint' }, t('dialog.backupsEmptyHint')))
+                    : h('ul', { className: 'dsh-ac-backupList', 'aria-label': t('tabs.backups', { count: s.backups.length }) },
+                      s.backups.map((backup) => {
+                        const title = typeof backup.title === 'string' && backup.title.trim() !== '' ? backup.title : t('dialog.backupUntitled')
+                        const created = Date.parse(backup.createdAt)
+                        const date = formattedDate(Number.isFinite(created) ? created : NaN, activeLocale)
+                        const size = formattedBytes(backup.sizeBytes)
+                        const attachmentMeta = backup.attachmentCount > 0 ? t('dialog.backupAttachments', { count: backup.attachmentCount }) : ''
+                        const meta = [date, size, `${backup.sessionCount} ${t('dialog.backupCount', { count: backup.sessionCount }).replace(/^\d+\s*/, '')}`, attachmentMeta].filter(Boolean).join(' · ')
+                        return h('li', { key: backup.id, className: 'dsh-ac-backupRow', 'data-dsh-archive-cleaner': 'backup' },
+                          h('div', { className: 'dsh-ac-backupInfo' },
+                            h('div', { className: 'dsh-ac-backupTitle', title }, title),
+                            h('div', { className: 'dsh-ac-backupMeta', title: backup.id }, meta),
+                            backup.attachmentsComplete === false
+                              ? h('div', { className: 'dsh-ac-backupMeta dsh-ac-backupBadge' }, t('dialog.backupIncomplete'))
+                              : null),
+                          h('button', {
+                            type: 'button',
+                            className: 'dsh-ac-btn dsh-ac-btn--outline dsh-ac-btn--small',
+                            'data-ac-restore': backup.id,
+                            'aria-label': t('dialog.restoreAria', { title }),
+                            disabled: busy || s.savingLocation || s.picking,
+                            onClick: () => void store.restoreBackup(backup.id),
+                          }, h(RestoreIcon, { size: 14 }), t('dialog.restoreButton')))
+                      })))
           }
 
           function renderConfirm() {
             const chosen = s.items.filter(item => s.selected.has(item.id))
             const preview = chosen.slice(0, 4)
+            const isBackup = s.confirmKind === 'backup'
+            const descriptionId = 'dsh-ac-confirm-desc'
             return h('div', { className: 'dsh-ac-confirm', 'data-dsh-archive-cleaner': 'confirm' },
-              h('span', { className: 'dsh-ac-confirmIcon' }, h(WarningIcon, { size: 22 })),
+              h('span', { className: 'dsh-ac-confirmIcon', style: isBackup ? { color: 'var(--dsw-alias-brand-primary)' } : undefined }, isBackup ? h(BackupIcon, { size: 22 }) : h(WarningIcon, { size: 22 })),
               h('div', { className: 'dsh-ac-confirmText' },
-                h('p', { className: 'dsh-ac-confirmStrong' }, t('confirm.body', { count: chosen.length })),
-                h('p', { id: 'dsh-ac-confirm-desc', className: 'dsh-ac-confirmIrreversible' }, t('confirm.irreversible')),
+                h('p', { id: descriptionId, className: 'dsh-ac-confirmStrong' }, isBackup ? t('confirm.backupBody', { count: chosen.length }) : t('confirm.body', { count: chosen.length })),
+                isBackup
+                  ? backupLocationField({ compact: true })
+                  : h('p', { className: 'dsh-ac-confirmIrreversible' }, t('confirm.irreversible')),
+                isBackup
+                  ? h('p', { className: 'dsh-ac-note' }, t('confirm.backupNote'))
+                  : null,
+                isBackup
+                  ? h('p', { className: 'dsh-ac-note' }, t('confirm.backupRestoreHint'))
+                  : null,
                 preview.length > 0 ? h('ul', { className: 'dsh-ac-confirmList' },
                   preview.map(item => h('li', { key: item.id, title: titleOf(item, t) }, titleOf(item, t))),
                   chosen.length > preview.length ? h('li', null, t('confirm.listMore', { count: chosen.length - preview.length })) : null) : null,
                 s.actionError !== null ? h('div', { className: `dsh-ac-alert${s.unknownOutcome ? ' is-warn' : ''}`, role: 'alert' }, h(WarningIcon, { size: 16 }), h('span', null, s.actionError)) : null))
           }
 
-          function renderDeleting() {
+          function renderBusy() {
+            const bodyKey = s.busyAction === 'backup' ? 'backingUp.body' : s.busyAction === 'restore' ? 'restoring.body' : 'deleting.body'
             return h('div', { className: 'dsh-ac-deleting' },
               h('span', { className: 'dsh-ac-spinner', 'aria-hidden': 'true' }),
-              h('span', { className: 'dsh-ac-deletingText' }, t('deleting.body', { count: s.selected.size })))
+              h('span', { className: 'dsh-ac-deletingText' }, t(bodyKey, { count: s.selected.size })))
           }
 
           function renderResults() {
             const r = s.results
-            const summaryInfo = resultSummary(r, outcome, t)
-            const icon = outcome.tone === 'success'
+            const isBackup = s.resultKind === 'backup'
+            const isRestore = s.resultKind === 'restore'
+            const info = isBackup ? backupSummary(r, backupOutcome, t) : isRestore ? restoreSummary(r, restoreOutcome, t) : resultSummary(r, outcome, t)
+            const icon = activeOutcome.tone === 'success'
               ? h(CheckCircleIcon, { size: 22 })
-              : outcome.tone === 'error' ? h(XCircleIcon, { size: 22 }) : h(WarningIcon, { size: 22 })
+              : activeOutcome.tone === 'error' ? h(XCircleIcon, { size: 22 }) : h(WarningIcon, { size: 22 })
             return h(React.Fragment, null,
               h('div', { className: 'dsh-ac-resultHead' },
-                h('span', { className: `dsh-ac-resultHeadIcon is-${outcome.tone}` }, icon),
+                h('span', { className: `dsh-ac-resultHeadIcon is-${activeOutcome.tone}` }, icon),
                 h('div', null,
-                  h('div', { className: 'dsh-ac-resultSummary' }, summaryInfo.summary),
-                  summaryInfo.detail !== '' ? h('div', { className: 'dsh-ac-resultSub' }, summaryInfo.detail) : null,
-                  r.remainingArchived.length > 0 ? h('div', { className: 'dsh-ac-resultSub' }, t('results.remaining', { count: r.remainingArchived.length })) : null)),
+                  h('div', { className: 'dsh-ac-resultSummary' }, info.summary),
+                  info.detail !== '' ? h('div', { className: 'dsh-ac-resultSub' }, info.detail) : null,
+                  !isRestore && Array.isArray(r.remainingArchived) && r.remainingArchived.length > 0
+                    ? h('div', { className: 'dsh-ac-resultSub' }, t('results.remaining', { count: r.remainingArchived.length }))
+                    : null)),
               h('div', { className: 'dsh-ac-body is-scroll', style: { padding: 0, gap: '8px' } },
                 h('ul', { className: 'dsh-ac-resultList', 'aria-label': t('results.detailList') },
                   (r.results ?? []).map((row) => {
+                    const rowId = row.id ?? row.backupId ?? ''
                     const title = typeof row.title === 'string' && row.title !== '' ? row.title : null
-                    const detail = row.status === 'deleted'
-                      ? (row.wasMissingOnDisk ? t('results.registryOnly') : '')
-                      : reasonOf(row.code, row.message, t)
-                    return h('li', { key: row.id, className: 'dsh-ac-resultRow', 'data-result': row.status },
+                    let detail = ''
+                    if (isRestore) {
+                      if (row.status === 'restored') detail = Array.isArray(row.restoredMembers) && row.restoredMembers.length > 1 ? t('results.restoredMembers', { count: row.restoredMembers.length }) : ''
+                      else detail = reasonOf(row.code, row.message, t)
+                    } else if (isBackup) {
+                      if (row.status === 'backed-up') detail = `→ ${row.backupId}`
+                      else if (row.status === 'backup-only') detail = t('results.backupOnlyDetail', { message: reasonOf(row.code, row.message, t) })
+                      else detail = reasonOf(row.code, row.message, t)
+                    } else {
+                      detail = row.status === 'deleted'
+                        ? (row.wasMissingOnDisk ? t('results.registryOnly') : '')
+                        : reasonOf(row.code, row.message, t)
+                    }
+                    const statusKey = `results.status.${row.status}`
+                    return h('li', { key: rowId, className: 'dsh-ac-resultRow', 'data-result': row.status },
                       h(ResultMark, { status: row.status }),
                       h('div', { className: 'dsh-ac-resultInfo' },
                         h('div', { className: 'dsh-ac-resultTop' },
-                          h('span', { className: 'dsh-ac-resultName', title: title === null ? row.id : `${title} · ${row.id}` }, title ?? shortId(row.id)),
-                          h('span', { className: `dsh-ac-resultStatus is-${row.status}` }, t(`results.status.${row.status}`))),
+                          h('span', { className: 'dsh-ac-resultName', title: title === null ? rowId : `${title} · ${rowId}` }, title ?? (isRestore ? shortId(row.rootId ?? rowId) : shortId(rowId))),
+                          h('span', { className: `dsh-ac-resultStatus is-${row.status}` }, t(statusKey))),
                         detail !== '' ? h('div', { className: `dsh-ac-resultDetail${row.status === 'failed' ? ' is-error' : ''}` }, detail) : null))
                   })),
+                isBackup && typeof r.backupDir === 'string' && r.backupDir !== ''
+                  ? h(React.Fragment, null,
+                    h('div', { className: 'dsh-ac-pathBox' }, t('results.backupPath', { path: r.backupDir })),
+                    h('div', { className: 'dsh-ac-note' }, t('results.backupRestoreHint')))
+                  : null,
+                isRestore ? h('div', { className: 'dsh-ac-note' }, t('results.restoreNote')) : null,
                 r.attachments && (r.attachments.candidates > 0 || r.attachments.skipped)
                   ? h('div', { className: 'dsh-ac-note' }, r.attachments.skipped
                     ? attachmentSkippedText(r.attachments, t)
@@ -1181,30 +1854,36 @@ const CSS = `
                       cache: r.attachments.clearedRequestImageCacheFiles,
                     }))
                   : null,
-                outcome.warnings > 0
+                activeOutcome.warnings > 0
                   ? h('div', { className: 'dsh-ac-note' },
-                    h('div', { className: 'dsh-ac-warningHeading' }, t('results.warningHeading', { count: outcome.warnings })),
+                    h('div', { className: 'dsh-ac-warningHeading' }, t('results.warningHeading', { count: activeOutcome.warnings })),
                     h('ul', { className: 'dsh-ac-warningList' },
-                      outcome.warningCounts.map(([code, count]) => h('li', { key: code }, t('results.warningItem', { label: warningLabel(code, t), count })))))
+                      activeOutcome.warningCounts.map(([code, count]) => h('li', { key: code }, t('results.warningItem', { label: warningLabel(code, t), count })))))
                   : null))
           }
 
           const showingResults = s.results !== null
           const showingConfirm = s.confirming && !showingResults
+          const showingBusy = busy && !showingConfirm && !showingResults
+          const showingTabs = !showingResults && !showingConfirm && !showingBusy
           let body
           if (showingResults) {
             body = h('div', { className: 'dsh-ac-body', style: { overflow: 'hidden', paddingBottom: '0' } }, renderResults())
           } else if (showingConfirm) {
-            body = h('div', { className: 'dsh-ac-body' }, busy ? renderDeleting() : renderConfirm())
+            body = h('div', { className: 'dsh-ac-body' }, busy ? renderBusy() : renderConfirm())
+          } else if (showingBusy) {
+            body = h('div', { className: 'dsh-ac-body' }, renderBusy())
+          } else if (s.tab === 'backups') {
+            body = h('div', { className: 'dsh-ac-body' }, renderBackups())
           } else {
-            body = h('div', { className: 'dsh-ac-body' }, renderReady())
+            body = h('div', { className: 'dsh-ac-body' }, renderReadyArchived())
           }
 
           let footer
           if (showingResults) {
             footer = h('div', { className: 'dsh-ac-footer' },
               h('div', { className: 'dsh-ac-footerActions' },
-                s.items.length > 0
+                (s.resultKind !== 'delete' || s.items.length > 0)
                   ? h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', onClick: () => store.backToList() }, t('results.backToList'))
                   : null,
                 h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--primary', 'data-ac-done': '', onClick: () => store.close() }, t('results.done'))))
@@ -1221,50 +1900,82 @@ const CSS = `
                       onClick: () => void store.reloadAfterUnknown(),
                     }, t('confirm.reload'))))
                 : h('div', { className: 'dsh-ac-footer' },
-                h('div', { className: 'dsh-ac-footerActions' },
-                  h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', 'data-ac-back': '', onClick: () => store.backFromConfirm() }, t('confirm.back')),
-                  h('button', {
-                    type: 'button',
-                    className: 'dsh-ac-btn dsh-ac-btn--danger',
-                    'data-ac-confirm': '',
-                    onClick: () => void store.confirmDelete(),
-                  }, h(TrashIcon, { size: 15 }), t('confirm.action', { count: s.selected.size }))))
+                  h('div', { className: 'dsh-ac-footerActions' },
+                    h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', 'data-ac-back': '', onClick: () => store.backFromConfirm() }, t('confirm.back')),
+                    s.confirmKind === 'backup'
+                      ? h('button', {
+                        type: 'button',
+                        className: 'dsh-ac-btn dsh-ac-btn--primary',
+                        'data-ac-confirm': '',
+                        disabled: s.savingLocation || s.picking,
+                        onClick: () => void store.confirmBackup(),
+                      }, h(BackupIcon, { size: 15 }), t('confirm.backupAction', { count: s.selected.size }))
+                      : h('button', {
+                        type: 'button',
+                        className: 'dsh-ac-btn dsh-ac-btn--danger',
+                        'data-ac-confirm': '',
+                        onClick: () => void store.confirmDelete(),
+                      }, h(TrashIcon, { size: 15 }), t('confirm.action', { count: s.selected.size }))))
+          } else if (showingBusy) {
+            footer = null
+          } else if (s.tab === 'backups') {
+            footer = h('div', { className: 'dsh-ac-footer' },
+              h('div', { className: 'dsh-ac-footerActions' },
+                h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', disabled: busy || s.savingLocation || s.picking, onClick: () => void store.refreshBackups() }, t('dialog.refreshBackups')),
+                h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', onClick: () => store.close() }, t('dialog.close'))))
           } else if (s.phase === 'ready' && s.items.length > 0) {
-            footer = h('div', { className: 'dsh-ac-footer is-spread' },
+            footer = h('div', { className: 'dsh-ac-footer is-spread is-wrap' },
               h('span', { className: 'dsh-ac-footerNote' }, footNote),
               h('div', { className: 'dsh-ac-footerActions' },
                 h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', onClick: () => store.close() }, t('dialog.cancel')),
                 h('button', {
                   type: 'button',
+                  className: 'dsh-ac-btn dsh-ac-btn--outline',
+                  'data-ac-backup': '',
+                  disabled: s.selected.size === 0,
+                  onClick: () => store.askConfirm('backup'),
+                }, h(BackupIcon, { size: 15 }), s.selected.size > 0 ? t('dialog.backupButtonCount', { count: s.selected.size }) : t('dialog.backupButton')),
+                h('button', {
+                  type: 'button',
                   className: 'dsh-ac-btn dsh-ac-btn--danger',
                   disabled: s.selected.size === 0,
-                  onClick: () => store.askConfirm(),
+                  onClick: () => store.askConfirm('delete'),
                 }, h(TrashIcon, { size: 15 }), s.selected.size > 0 ? t('dialog.deleteButtonCount', { count: s.selected.size }) : t('dialog.deleteButton'))))
           } else {
-              footer = h('div', { className: 'dsh-ac-footer' },
+            footer = h('div', { className: 'dsh-ac-footer' },
               h('div', { className: 'dsh-ac-footerActions' },
                 h('button', { type: 'button', className: 'dsh-ac-btn dsh-ac-btn--outline', onClick: () => store.close() }, t('dialog.close'))))
           }
 
           let announcement = ''
           if (busy) {
-            announcement = t('sr.deleting', { count: s.selected.size })
-          } else if (outcome !== null) {
-            const info = resultSummary(s.results, outcome, t)
+            announcement = s.busyAction === 'backup'
+              ? t('sr.backingUp', { count: s.selected.size })
+              : s.busyAction === 'restore' ? t('sr.restoring') : t('sr.deleting', { count: s.selected.size })
+          } else if (activeOutcome !== null) {
+            const info = s.resultKind === 'backup' ? backupSummary(s.results, backupOutcome, t) : s.resultKind === 'restore' ? restoreSummary(s.results, restoreOutcome, t) : resultSummary(s.results, outcome, t)
             announcement = [
-              t(titleKey, { count: outcome.unfinished }),
+              t(titleKey, { count: activeOutcome.unfinished }),
               info.summary,
               info.detail,
-              s.results.remainingArchived.length > 0 ? t('results.remaining', { count: s.results.remainingArchived.length }) : '',
+              s.resultKind === 'delete' && Array.isArray(s.results?.remainingArchived) && s.results.remainingArchived.length > 0 ? t('results.remaining', { count: s.results.remainingArchived.length }) : '',
             ].filter(Boolean).join(' ')
           } else if (showingConfirm && s.actionError !== null) {
             announcement = s.actionError
           } else if (showingConfirm) {
-            announcement = `${t('confirm.body', { count: s.selected.size })} ${t('confirm.irreversible')}`
+            announcement = s.confirmKind === 'backup'
+              ? `${t('confirm.backupBody', { count: s.selected.size })} ${t('confirm.backupNote')}`
+              : `${t('confirm.body', { count: s.selected.size })} ${t('confirm.irreversible')}`
+          } else if (s.tab === 'backups' && s.backupsError !== null) {
+            announcement = s.backupsError
           } else if (s.phase === 'error' && s.loadError !== null) {
             announcement = s.loadError
+          } else if (s.tab === 'backups' && s.actionError !== null) {
+            announcement = s.actionError
           }
-          const assertive = outcome !== null && outcome.tone === 'error'
+          const assertive = activeOutcome !== null && activeOutcome.tone === 'error'
+          const progressLabel = busy ? t(s.busyAction === 'backup' ? 'backingUp.progress' : s.busyAction === 'restore' ? 'restoring.progress' : 'deleting.progress') : ''
+          const titleParams = { count: activeOutcome === null ? 0 : activeOutcome.unfinished }
 
           return h(React.Fragment, null,
             h('style', { 'data-dsh-archive-cleaner-style': 'dialog' }, CSS),
@@ -1292,7 +2003,7 @@ const CSS = `
                 'aria-atomic': 'true',
               }, announcement),
               h('div', { className: 'dsh-ac-header' },
-                h('h2', { id: titleId, className: 'dsh-ac-title' }, t(titleKey, { count: outcome === null ? 0 : outcome.unfinished })),
+                h('h2', { id: titleId, className: 'dsh-ac-title' }, t(titleKey, titleParams)),
                 h('button', {
                   type: 'button',
                   className: 'dsh-ac-close',
@@ -1301,7 +2012,22 @@ const CSS = `
                   disabled: busy,
                   onClick: () => store.close(),
                 }, h(CloseIcon, { size: 14 }))),
-              busy ? h('div', { className: 'dsh-ac-progress', role: 'progressbar', 'aria-label': t('deleting.progress'), 'aria-valuetext': t('deleting.progress') }) : null,
+              showingTabs
+                ? h('div', { className: 'dsh-ac-tabs', role: 'tablist' },
+                  h('button', {
+                    type: 'button', role: 'tab', className: 'dsh-ac-tab',
+                    'aria-selected': s.tab === 'archived' ? 'true' : 'false',
+                    'data-ac-tab': 'archived', disabled: busy,
+                    onClick: () => store.setTab('archived'),
+                  }, h(TrashIcon, { size: 14 }), t('tabs.archived', { count: s.items.length })),
+                  h('button', {
+                    type: 'button', role: 'tab', className: 'dsh-ac-tab',
+                    'aria-selected': s.tab === 'backups' ? 'true' : 'false',
+                    'data-ac-tab': 'backups', disabled: busy,
+                    onClick: () => store.setTab('backups'),
+                  }, h(BackupIcon, { size: 14 }), t('tabs.backups', { count: s.backups.length })))
+                : null,
+              busy ? h('div', { className: 'dsh-ac-progress', role: 'progressbar', 'aria-label': progressLabel, 'aria-valuetext': progressLabel }) : null,
               body,
               footer)))
         }
@@ -1324,7 +2050,11 @@ const CSS = `
           order: 650,
         }, MenuDelete))
       },
-      _internals: { outcomeOf, resultSummary, titleKeyOfOutcome, attachmentSkippedText },
+      _internals: {
+        outcomeOf, resultSummary, titleKeyOfOutcome, attachmentSkippedText,
+        backupOutcomeOf, titleKeyOfBackupOutcome, backupSummary,
+        restoreOutcomeOf, titleKeyOfRestoreOutcome, restoreSummary,
+      },
     }
   },
 })

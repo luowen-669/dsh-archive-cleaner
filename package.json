@@ -1,7 +1,7 @@
 {
   "name": "dsh-archives-manager",
-  "version": "1.7.0",
-  "description": "Permanently delete archived DeepSeek Harness sessions from the sidebar, with a confirmation dialog, cascade cleanup, an archived_sessions agent tool, and built-in npm updates.",
+  "version": "1.8.0",
+  "description": "Manage archived DeepSeek Harness sessions: back them up to a user-chosen folder and restore them in the same dialog, or permanently delete them with cascade cleanup, an archived_sessions agent tool, and built-in npm updates.",
   "author": "dsh-archives-manager contributors",
   "homepage": "https://github.com/luowen-669/dsh-archives-manager#readme",
   "bugs": {
@@ -62,7 +62,7 @@
     }
   },
   "scripts": {
-    "test": "node --test test/cleaner.test.mjs test/host.test.mjs test/client.test.mjs test/official-delete.test.mjs test/registry-layout.test.mjs",
+    "test": "node --test test/cleaner.test.mjs test/host.test.mjs test/client.test.mjs test/official-delete.test.mjs test/registry-layout.test.mjs test/backup.test.mjs",
     "check:syntax": "node --check index.js && node --check lib/cleaner.js && node --check client.js && node --check scripts/verify-release.mjs",
     "check:manifest": "node scripts/verify-release.mjs",
     "prepublishOnly": "npm run check",

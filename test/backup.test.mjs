@@ -1,0 +1,178 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+
+import { createArchiveCleaner } from '../lib/cleaner.js'
+import { BACKUP_FORMAT } from '../lib/backup.js'
+import { FakeHost, hexOf, sessionId } from './fake-host.mjs'
+
+async function fixture(t) {
+  const host = await FakeHost.create({ official: true })
+  t.after(() => host.dispose())
+  const cleaner = createArchiveCleaner(host.ctx, { home: host.root, logger: host.ctx.logger })
+  t.after(() => cleaner.dispose())
+  return { host, cleaner }
+}
+
+test('backup writes verified logs, descendants, attachments and workspace order, then restores them into the archive list', async (t) => {
+  const { host, cleaner } = await fixture(t)
+  const root = sessionId(101)
+  const child = sessionId(102)
+  const survivor = sessionId(103)
+  const rootHex = hexOf('backup-root-only')
+  const childHex = hexOf('backup-child-only')
+  const sharedHex = hexOf('backup-shared')
+  const survivorHex = hexOf('backup-survivor')
+  const fileHex = hexOf('backup-file')
+  const fileObject = host.touchFileObject(fileHex, 'report.txt', 70)
+  const rootObject = host.touchImageObject(rootHex, 64)
+  const childObject = host.touchImageObject(childHex, 72)
+  const sharedObject = host.touchImageObject(sharedHex, 80)
+  const survivorObject = host.touchImageObject(survivorHex, 88)
+  host.addSession(root, {
+    title: 'Backup root', archived: true, logBytes: 400,
+    refs: [rootHex, sharedHex, { attachmentId: `sha256:${fileHex}`, name: 'report.txt' }],
+  })
+  host.addSession(child, { title: 'Subagent child', parent: root, refs: [childHex, sharedHex], logBytes: 200 })
+  host.addSession(survivor, { title: 'Survivor', archived: true, refs: [sharedHex, survivorHex], logBytes: 300 })
+  const rootFile = host.sessions.get(root).file
+  const childFile = host.sessions.get(child).file
+  const rootBytes = fs.readFileSync(rootFile)
+  const childBytes = fs.readFileSync(childFile)
+  const backupDir = path.join(host.root, 'custom-backups', 'nested')
+
+  const result = await cleaner.backupSessions({ ids: [root], backupDir })
+  assert.equal(result.ok, true)
+  assert.equal(result.backedUpCount, 1)
+  assert.equal(result.backupOnlyCount, 0)
+  assert.equal(result.failedCount, 0)
+  assert.equal(result.skippedCount, 0)
+  assert.equal(result.backupDir, path.resolve(backupDir))
+  assert.deepEqual(result.remainingArchived, [survivor])
+  const row = result.results[0]
+  assert.equal(row.status, 'backed-up')
+  assert.equal(row.deleted, true)
+  assert.equal(row.title, 'Backup root')
+  assert.match(row.backupId, /^[0-9A-Za-z._-]+$/)
+  assert.equal(fs.existsSync(path.join(row.backupPath, 'manifest.json')), true)
+  assert.equal(fs.existsSync(path.join(row.backupPath, 'sessions', root)), true)
+  assert.equal(fs.existsSync(path.join(row.backupPath, 'sessions', child)), true)
+  assert.equal(fs.existsSync(path.join(row.backupPath, 'attachments', 'objects', rootHex.slice(0, 2), rootHex)), true)
+  assert.equal(fs.existsSync(path.join(row.backupPath, 'attachments', 'files', fileHex.slice(0, 2), fileHex, 'report.txt')), true)
+  const manifest = JSON.parse(fs.readFileSync(path.join(row.backupPath, 'manifest.json'), 'utf8'))
+  assert.equal(manifest.format, BACKUP_FORMAT)
+  assert.equal(manifest.rootId, root)
+  assert.deepEqual(manifest.members.map(member => member.id), [root, child])
+  assert.equal(manifest.workspace.id, 'ws-default')
+  assert.deepEqual(manifest.workspace.sessionIds, [root, child, survivor])
+  assert.equal(manifest.attachmentsComplete, true)
+  assert.equal(manifest.attachments.length, 5)
+  assert.equal(manifest.totalBytes, manifest.sessionBytes + manifest.attachmentBytes)
+
+  // The original archived root and its exclusive data are gone; the survivor is untouched.
+  assert.equal(fs.existsSync(path.join(host.dirs.sessions, '--C-work--', root)), false)
+  assert.equal(fs.existsSync(path.join(host.dirs.sessions, '--C-work--', child)), false)
+  assert.equal(fs.existsSync(survivorObject), true)
+  assert.equal(fs.existsSync(rootObject), false)
+  assert.equal(fs.existsSync(childObject), false)
+  assert.equal(fs.existsSync(fileObject.object), false)
+  assert.equal(fs.existsSync(sharedObject), true)
+
+  const listed = await cleaner.listBackups(backupDir)
+  assert.equal(listed.backups.length, 1)
+  assert.equal(listed.backups[0].id, row.backupId)
+  assert.equal(listed.backups[0].title, 'Backup root')
+  assert.equal(listed.backups[0].sessionCount, 2)
+  assert.equal(listed.backups[0].totalBytes, undefined)
+  assert.equal(listed.backups[0].sizeBytes, manifest.totalBytes)
+
+  const restored = await cleaner.restoreBackups({ backupIds: [row.backupId], backupDir })
+  assert.equal(restored.ok, true)
+  assert.equal(restored.restoredCount, 1)
+  assert.equal(restored.failedCount, 0)
+  assert.deepEqual(restored.remainingArchived, [survivor, root])
+  assert.equal(restored.results[0].status, 'restored')
+  assert.equal(restored.results[0].title, 'Backup root')
+  assert.deepEqual(restored.results[0].restoredMembers.sort(), [root, child].sort())
+  assert.deepEqual(fs.readFileSync(path.join(host.dirs.sessions, '--C-work--', root, 'session.v4.jsonl.zstd')), rootBytes)
+  assert.deepEqual(fs.readFileSync(path.join(host.dirs.sessions, '--C-work--', child, 'session.v4.jsonl.zstd')), childBytes)
+  assert.equal(fs.existsSync(rootObject), true)
+  assert.equal(fs.existsSync(childObject), true)
+  assert.equal(fs.existsSync(fileObject.object), true)
+  assert.equal(fs.existsSync(fileObject.alias), true)
+  assert.equal(fs.existsSync(sharedObject), true)
+  assert.deepEqual(host.registry.entities.get('ws-default').record.sessionIds, [root, child, survivor])
+  assert.equal(host.registry.archivedSessionIds.includes(root), true)
+  assert.equal(host.events.some(([name, payload]) => name === 'api-session/added' && payload?.sessionId === root), true)
+
+  const archiveAfter = await cleaner.listArchived()
+  assert.equal(archiveAfter.items.some(item => item.id === root && item.status === 'ready'), true)
+
+  // A second restore never overwrites the now-existing session.
+  const again = await cleaner.restoreBackups({ backupIds: [row.backupId], backupDir })
+  assert.equal(again.ok, true)
+  assert.equal(again.restoredCount, 0)
+  assert.equal(again.skippedCount, 1)
+  assert.equal(again.results[0].code, 'already-exists')
+})
+
+test('backup location is validated, user-selectable, and persisted in DSH settings', async (t) => {
+  const { host, cleaner } = await fixture(t)
+  const settings = await cleaner.getSettings()
+  assert.equal(settings.backupDir, path.join(host.root, 'archived-backups'))
+  assert.equal(settings.defaultBackupDir, path.join(host.root, 'archived-backups'))
+  assert.throws(() => cleaner.validateBackupDir('relative/folder'), error => error.code === 'BACKUP_DIR_NOT_ABSOLUTE')
+  assert.throws(() => cleaner.validateBackupDir(path.join(host.dirs.sessions, 'inside')), error => error.code === 'BACKUP_DIR_INSIDE_SESSIONS')
+  assert.throws(() => cleaner.validateBackupDir(path.join(host.dirs.attachments, 'inside')), error => error.code === 'BACKUP_DIR_INSIDE_ATTACHMENTS')
+  assert.throws(() => cleaner.validateBackupDir(path.parse(host.root).root), error => error.code === 'BACKUP_DIR_ROOT')
+  assert.throws(() => cleaner.validateBackupDir('   '), error => error.code === 'BACKUP_DIR_REQUIRED')
+
+  const chosen = path.join(host.root, 'chosen', 'deep', 'folder')
+  const saved = await cleaner.saveBackupDir(`"${chosen}"`)
+  assert.equal(saved, path.resolve(chosen))
+  assert.equal((await cleaner.getSettings()).backupDir, path.resolve(chosen))
+  assert.equal(fs.existsSync(path.join(host.root, 'archive-manager', 'settings.json')), true)
+  const listed = await cleaner.listBackups()
+  assert.equal(listed.backupDir, path.resolve(chosen))
+  assert.deepEqual(listed.backups, [])
+})
+
+test('restore refuses a tampered backup before restoring any files', async (t) => {
+  const { host, cleaner } = await fixture(t)
+  const id = sessionId(111)
+  host.addSession(id, { title: 'Tamper target', archived: true })
+  const backupDir = path.join(host.root, 'tamper-backups')
+  const created = await cleaner.backupSessions({ ids: [id], backupDir })
+  assert.equal(created.ok, true)
+  const row = created.results[0]
+  const packageLog = path.join(row.backupPath, 'sessions', id, '0', 'session.v4.jsonl.zstd')
+  fs.writeFileSync(packageLog, Buffer.from('corrupted bytes'))
+  const originalDir = path.join(host.dirs.sessions, '--C-work--', id)
+  assert.equal(fs.existsSync(originalDir), false)
+
+  const restored = await cleaner.restoreBackups({ backupIds: [row.backupId], backupDir })
+  assert.equal(restored.ok, false)
+  assert.equal(restored.failedCount, 1)
+  assert.equal(restored.results[0].status, 'failed')
+  assert.equal(restored.results[0].code, 'backup_corrupt')
+  assert.equal(fs.existsSync(originalDir), false)
+  assert.equal(host.registry.archivedSessionIds.includes(id), false)
+})
+
+test('backup skips live archived sessions without removing files or creating a package', async (t) => {
+  const { host, cleaner } = await fixture(t)
+  const live = sessionId(121)
+  host.addSession(live, { title: 'Live archived', archived: true, live: 'session' })
+  const backupDir = path.join(host.root, 'live-backups')
+  const result = await cleaner.backupSessions({ ids: [live], backupDir })
+  assert.equal(result.ok, true)
+  assert.equal(result.skippedCount, 1)
+  assert.equal(result.backedUpCount, 0)
+  assert.equal(result.results[0].status, 'skipped')
+  assert.equal(result.results[0].code, 'session-live')
+  assert.equal(fs.existsSync(host.sessions.get(live).dir), true)
+  assert.equal(host.registry.archivedSessionIds.includes(live), true)
+  const listed = await cleaner.listBackups(backupDir)
+  assert.deepEqual(listed.backups, [])
+})

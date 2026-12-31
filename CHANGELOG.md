@@ -6,6 +6,42 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-31
+
+### Added
+
+- The archive dialog is now **Manage archived** and has **Archived** and
+  **Backups** tabs. Selected sessions can be backed up to a user-chosen folder
+  instead of being permanently deleted. The backup folder can be typed, saved,
+  or picked with the operating system's native folder picker, and the choice is
+  persisted in `$DSH_HOME/archive-manager/settings.json`.
+- Backup packages contain the session log directories, subagent and
+  side-conversation descendants, referenced managed attachment objects and file
+  aliases, original workspace membership and session order. Every copied file is
+  hashed with SHA-256 while writing and verified again after the manifest is
+  written; originals are removed through the existing deletion path only after
+  the complete backup verifies.
+- Backups can be listed and restored from the same **Manage archived** window.
+  Restore verifies every file before touching DSH, stages session files, refuses
+  to overwrite an existing session, restores missing attachments, reattaches
+  sessions to their original workspace position, and returns the root session
+  to the archived list.
+- `archived_sessions` agent tool gained `backup`, `list_backups`, and `restore`
+  actions with the same backup folder semantics as the UI.
+- New same-origin routes: `POST /archive-cleaner/backup`,
+  `POST /archive-cleaner/restore`, `POST /archive-cleaner/settings`, and
+  `POST /archive-cleaner/pick-directory`; `GET /archive-cleaner/state` now also
+  returns the saved backup location and valid backups in that folder.
+
+### Changed
+
+- Sidebar footer and window title are now **管理已归档** / **Manage archived**;
+  the permanent-delete confirmation remains explicit and destructive.
+- Backing up a session that is still live is skipped without touching files;
+  a backup that succeeds while its original cannot be removed is reported as
+  **backup-only** and kept for later restore.
+- Version and diagnostics report `1.8.0`.
+
 ## [1.7.0] - 2026-12-31
 
 ### Changed
@@ -566,7 +602,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.8.0
 [1.7.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.7.0
 [1.6.6]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.6.6
 [1.6.5]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.6.5

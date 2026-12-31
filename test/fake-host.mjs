@@ -31,7 +31,28 @@ export class FakeRegistry {
     this.entities.set('ws-default', {
       id: 'ws-default',
       record: { path: 'C:\\work', title: 'work', sessionIds: [], createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' },
-      get sessionIds() { return this.record.sessionIds },
+      get sessionIds() { return this.record.sessionIds.filter(id => registry.headers.has(id)) },
+      accounts(id) { return this.record.sessionIds.includes(id) },
+      async attachSession(id) {
+        if (!registry.headers.has(id)) {
+          const meta = host.discover(id)
+          if (meta === undefined) throw new Error(`cannot validate session '${id}': session persistence holds no such session`)
+          registry.headers.set(id, { id, createdAt: meta.createdAt, cwd: meta.cwd })
+        }
+        if (this.record.sessionIds.includes(id)) return
+        this.record.sessionIds = [id, ...this.record.sessionIds]
+        registry.workspaceUpdates = (registry.workspaceUpdates ?? 0) + 1
+      },
+      async insertSessionBefore(id, beforeId) {
+        if (!this.record.sessionIds.includes(id)) throw new Error(`cannot move session '${id}' in workspace: not accounted`)
+        const without = this.record.sessionIds.filter(candidate => candidate !== id)
+        const at = beforeId === undefined ? without.length : without.indexOf(beforeId)
+        if (beforeId !== undefined && at === -1) throw new Error(`cannot move before unaccounted '${beforeId}'`)
+        const next = [...without.slice(0, at), id, ...without.slice(at)]
+        if (next.every((candidate, index) => candidate === this.record.sessionIds[index])) return
+        this.record.sessionIds = next
+        registry.workspaceUpdates = (registry.workspaceUpdates ?? 0) + 1
+      },
       async detachSession(id) {
         if (!this.record.sessionIds.includes(id)) return
         this.record.sessionIds = this.record.sessionIds.filter(candidate => candidate !== id)
@@ -48,6 +69,27 @@ export class FakeRegistry {
   async setState(next) {
     this.setStateCalls += 1
     this.state = next
+  }
+
+  async archiveSession(id) {
+    const meta = this.host.discover(id)
+    if (meta === undefined) throw Object.assign(new Error(`cannot archive session '${id}': no such session`), { name: 'WorkspaceUnknownSessionError' })
+    if (!this.state.archivedSessionIds.includes(id)) {
+      this.state = {
+        ...this.state,
+        archivedSessionIds: [...this.state.archivedSessionIds, id],
+        pinnedSessionIds: this.state.pinnedSessionIds.filter(candidate => candidate !== id),
+      }
+    }
+    this.archiveCalls = (this.archiveCalls ?? 0) + 1
+  }
+
+  async readSessionHeader(id) {
+    const meta = this.host.discover(id)
+    if (meta === undefined) throw new Error(`cannot validate session '${id}': session persistence holds no such session`)
+    const header = { id, createdAt: meta.createdAt, cwd: meta.cwd }
+    this.headers.set(id, header)
+    return header
   }
 
   enqueueOperation(operation) {
@@ -80,7 +122,7 @@ export class FakePersistence {
   }
 
   async stat(id) {
-    const meta = this.host.sessions.get(id)
+    const meta = this.host.sessions.get(id) ?? this.host.discover(id)
     if (meta === undefined) return undefined
     if (meta.corrupt === true) throw new Error('simulated corrupt header')
     if (!fs.existsSync(meta.file)) return undefined
@@ -103,14 +145,14 @@ export class FakeQuery {
   }
 
   async readTitle(id) {
-    const meta = this.host.sessions.get(id)
+    const meta = this.host.sessions.get(id) ?? this.host.discover(id)
     if (meta === undefined) throw new Error('session not found')
     if (meta.title === undefined) return undefined
     return { title: meta.title, updatedAt: meta.titleAt ?? meta.createdAt }
   }
 
   async readSession(id) {
-    const meta = this.host.sessions.get(id)
+    const meta = this.host.sessions.get(id) ?? this.host.discover(id)
     if (meta === undefined || !fs.existsSync(meta.file)) throw new Error('session not found')
     if (meta.unreadable === true) throw new Error('simulated unreadable log')
     return { session: { id }, events: meta.events }
@@ -118,6 +160,7 @@ export class FakeQuery {
 
   async listSessions() {
     const records = []
+    this.host.discoverAll()
     for (const meta of this.host.sessions.values()) {
       if (!fs.existsSync(meta.file)) continue
       records.push({
@@ -186,13 +229,15 @@ export class FakeOfficialRegistry extends FakeRegistry {
         throw Object.assign(new Error(`session "${id}" is already owned by an active write handle`), { name: 'SessionAlreadyOwnedError' })
       }
     }
-    for (const id of ids) {
-      host.sessionsLive.delete(id)
-      host.agentsLive.delete(id)
-      host.persistence.deleteStored(id)
-      const entity = this.entities.get('ws-default')
-      entity.record.sessionIds = entity.record.sessionIds.filter(candidate => candidate !== id)
-    }
+      for (const id of ids) {
+        host.sessionsLive.delete(id)
+        host.agentsLive.delete(id)
+        host.persistence.deleteStored(id)
+        this.headers.delete(id)
+        this.sessionPaths.delete(id)
+        const entity = this.entities.get('ws-default')
+        entity.record.sessionIds = entity.record.sessionIds.filter(candidate => candidate !== id)
+      }
     this.state = {
       ...this.state,
       archivedSessionIds: this.state.archivedSessionIds.filter(id => !ids.has(id)),
@@ -287,6 +332,46 @@ export class FakeHost {
 
   cacheFile(id) {
     return path.join(this.dirs.projection, `${id}.json`)
+  }
+
+  /**
+   * Re-discover a session directory restored to disk after the in-memory
+   * fixture entry was removed with its files. Real JSONL persistence reads the
+   * directory; the fake mirrors that lazily.
+   */
+  discover(id) {
+    if (this.sessions.has(id)) return this.sessions.get(id)
+    let projects
+    try { projects = fs.readdirSync(this.dirs.sessions, { withFileTypes: true }) } catch { return undefined }
+    for (const project of projects) {
+      if (!project.isDirectory()) continue
+      const dir = path.join(this.dirs.sessions, project.name, id)
+      const file = path.join(dir, 'session.v4.jsonl.zstd')
+      let stat
+      try { stat = fs.statSync(file) } catch { continue }
+      if (!stat.isFile()) continue
+      const meta = {
+        id, file, dir, title: undefined, createdAt: Math.round(stat.birthtimeMs || stat.mtimeMs),
+        cwd: 'C:\\work', parentSession: undefined, version: 4, events: [],
+        corrupt: false, unreadable: false,
+      }
+      this.sessions.set(id, meta)
+      return meta
+    }
+    return undefined
+  }
+
+  discoverAll() {
+    let projects
+    try { projects = fs.readdirSync(this.dirs.sessions, { withFileTypes: true }) } catch { return }
+    for (const project of projects) {
+      if (!project.isDirectory()) continue
+      let children
+      try { children = fs.readdirSync(path.join(this.dirs.sessions, project.name), { withFileTypes: true }) } catch { continue }
+      for (const child of children) {
+        if (child.isDirectory() && child.name.startsWith('session-')) this.discover(child.name)
+      }
+    }
   }
 
   addSession(id, options = {}) {

@@ -8,6 +8,7 @@
  */
 
 import { createArchiveCleaner } from './lib/cleaner.js'
+import { spawn } from 'node:child_process'
 
 export const name = 'archive-cleaner'
 export const inject = [
@@ -22,6 +23,10 @@ export const inject = [
 const ROUTE = {
   state: '/archive-cleaner/state',
   delete: '/archive-cleaner/delete',
+  backup: '/archive-cleaner/backup',
+  restore: '/archive-cleaner/restore',
+  settings: '/archive-cleaner/settings',
+  pickDirectory: '/archive-cleaner/pick-directory',
   diagnostics: '/archive-cleaner/diagnostics',
 }
 const PROTOCOL_HEADER = 'x-dsh-archive-cleaner'
@@ -138,6 +143,95 @@ function formatBytes(bytes) {
 }
 
 /**
+ * Run one native folder picker process with a bounded lifetime.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Record<string, string>} env
+ * @param {number} timeoutMs
+ */
+function runPicker(command, args, env, timeoutMs) {
+  return new Promise((resolve) => {
+    let child
+    try {
+      child = spawn(command, args, {
+        env: { ...process.env, ...env },
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      resolve({ ok: false, missing: true, message: error instanceof Error ? error.message : String(error) })
+      return
+    }
+    let stdout = ''
+    let stderr = ''
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+    const timer = setTimeout(() => {
+      try { child.kill() } catch { /* already gone */ }
+      finish({ ok: false, code: 'picker-timeout', message: 'The folder picker did not finish in time.' })
+    }, timeoutMs)
+    if (typeof timer.unref === 'function') timer.unref()
+    child.stdout.on('data', chunk => { stdout += String(chunk) })
+    child.stderr.on('data', chunk => { stderr += String(chunk) })
+    child.on('error', (error) => {
+      finish({ ok: false, missing: error?.code === 'ENOENT', message: error instanceof Error ? error.message : String(error) })
+    })
+    child.on('close', (code) => {
+      if (code === 0) finish({ ok: true, path: stdout.trim() })
+      else finish({ ok: false, code: 'picker-failed', message: stderr.trim() || `Folder picker exited with code ${String(code)}.` })
+    })
+  })
+}
+
+/**
+ * Open the operating system's folder picker for the Host user. Typing a path
+ * remains available everywhere, so a missing picker is never fatal.
+ * @param {string | undefined} initialDir
+ */
+async function pickDirectory(initialDir) {
+  const timeoutMs = 10 * 60 * 1000
+  if (process.platform === 'win32') {
+    const script = [
+      'Add-Type -AssemblyName System.Windows.Forms',
+      '$dialog = New-Object System.Windows.Forms.FolderBrowserDialog',
+      "$dialog.Description = 'Select a folder for DSH archive backups'",
+      "$dialog.ShowNewFolderButton = $true",
+      'if ($env:DSH_PICK_INITIAL -and (Test-Path -LiteralPath $env:DSH_PICK_INITIAL)) { $dialog.SelectedPath = $env:DSH_PICK_INITIAL }',
+      'if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($dialog.SelectedPath) }',
+    ].join('; ')
+    const result = await runPicker('powershell.exe', ['-NoProfile', '-STA', '-Command', script], { DSH_PICK_INITIAL: initialDir ?? '' }, timeoutMs)
+    if (!result.ok) return result
+    return { ok: true, cancelled: result.path === '', ...(result.path === '' ? {} : { path: result.path }) }
+  }
+  if (process.platform === 'darwin') {
+    const script = 'POSIX path of (choose folder with prompt "Select a folder for DSH archive backups")'
+    const result = await runPicker('osascript', ['-e', script], {}, timeoutMs)
+    if (!result.ok) return result
+    return { ok: true, cancelled: result.path === '', ...(result.path === '' ? {} : { path: result.path }) }
+  }
+  const zenityArgs = ['--file-selection', '--directory', '--title=Select a folder for DSH archive backups']
+  if (typeof initialDir === 'string' && initialDir !== '') zenityArgs.push(`--filename=${initialDir.replace(/[\\/]+$/, '')}/`)
+  let result = await runPicker('zenity', zenityArgs, {}, timeoutMs)
+  if (!result.ok && result.missing) {
+    const kdialogArgs = ['--getexistingdirectory', initialDir ?? '.', '--title', 'Select a folder for DSH archive backups']
+    result = await runPicker('kdialog', kdialogArgs, {}, timeoutMs)
+  }
+  if (!result.ok) {
+    return {
+      ok: false,
+      code: 'picker-unavailable',
+      message: 'No native folder picker is available here. Type or paste the folder path instead.',
+    }
+  }
+  return { ok: true, cancelled: result.path === '', ...(result.path === '' ? {} : { path: result.path }) }
+}
+
+/**
  * @param {string} id
  * @param {any} item
  */
@@ -165,8 +259,10 @@ function buildTool(cleaner) {
   return {
     name: 'archived_sessions',
     description:
-      'Inspect or permanently delete archived DSH sessions. Archived sessions are hidden from normal views but their logs remain on disk. '
-      + 'action="list" returns the archive set. action="delete" irreversibly deletes the specified archived sessionIds, or every archived session when all=true. '
+      'Inspect, back up, restore, or permanently delete archived DSH sessions. Archived sessions are hidden from normal views but their logs remain on disk. '
+      + 'action="list" returns the archive set. action="backup" writes verified backup packages for the specified archived sessionIds (or every archived session when all=true) to backupDir, then removes those originals from DSH; the backup folder is user-selectable and defaults to the saved setting. '
+      + 'action="list_backups" lists valid backup packages in backupDir. action="restore" restores the specified backupIds from backupDir back into the archived list without overwriting existing sessions. '
+      + 'action="delete" irreversibly deletes the specified archived sessionIds, or every archived session when all=true, without creating a backup. '
       + 'Deletion removes the session log, projection cache, workspace/archive registry entries, and attachments referenced only by the deleted sessions. '
       + 'Only archived sessions can be deleted; unarchived sessions are skipped. On DSH 0.4 a resident archived session is stopped and released before removal: the plugin disposes the Agent handles it tracked, then the Host stops remaining activity and takes the write locks; a subagent or side-conversation descendant set is deleted with its root. The Session executing this request, and a live holder the plugin has no handle for, are skipped. Prefer listing first, then delete with explicit sessionIds.',
     parameters: {
@@ -175,17 +271,26 @@ function buildTool(cleaner) {
       properties: {
         action: {
           type: 'string',
-          enum: ['list', 'delete'],
-          description: 'list archived sessions, or delete them permanently.',
+          enum: ['list', 'delete', 'backup', 'list_backups', 'restore'],
+          description: 'list archived sessions, delete them permanently, back them up, list backups, or restore backups.',
         },
         sessionIds: {
           type: 'array',
           items: { type: 'string' },
-          description: 'Archived session ids to delete permanently. Required for action="delete" unless all=true.',
+          description: 'Archived session ids to delete or back up. Required for action="delete" or "backup" unless all=true.',
         },
         all: {
           type: 'boolean',
-          description: 'With action="delete", permanently delete every currently archived session. Mutually exclusive with sessionIds.',
+          description: 'With action="delete" or "backup", apply to every currently archived session. Mutually exclusive with sessionIds.',
+        },
+        backupDir: {
+          type: 'string',
+          description: 'Absolute folder for backup packages. Optional for backup, list_backups, and restore; when omitted the saved folder setting is used. When provided it is saved as the new default.',
+        },
+        backupIds: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Backup package ids returned by action="list_backups". Required for action="restore".',
         },
       },
       required: ['action'],
@@ -218,8 +323,80 @@ function buildTool(cleaner) {
           summary: { count: listed.count, items: listed.items },
         }
       }
+      if (args.action === 'list_backups') {
+        if (args.backupDir !== undefined && typeof args.backupDir !== 'string') {
+          return { ok: false, action: 'list_backups', text: 'ERROR: backupDir must be a string.' }
+        }
+        try {
+          const listed = await cleaner.listBackups(args.backupDir)
+          const lines = [`Backup folder: ${listed.backupDir}`, `Backups: ${listed.backups.length}`]
+          for (const backup of listed.backups) {
+            lines.push(`- ${backup.id} — ${backup.title ?? '(untitled)'} [${backup.rootId}] ${formatBytes(backup.sizeBytes)} created ${backup.createdAt}`)
+          }
+          return { ok: true, action: 'list_backups', text: lines.join('\n'), summary: listed }
+        } catch (error) {
+          return { ok: false, action: 'list_backups', text: `ERROR: ${error instanceof Error ? error.message : String(error)}` }
+        }
+      }
+      if (args.action === 'backup') {
+        const hasIds = Array.isArray(args.sessionIds) && args.sessionIds.length > 0
+        const all = args.all === true
+        if (hasIds && all) return { ok: false, action: 'backup', text: 'ERROR: provide either sessionIds or all=true, not both.' }
+        if (!hasIds && !all) return { ok: false, action: 'backup', text: 'ERROR: action="backup" needs a non-empty sessionIds array or all=true.' }
+        if (args.sessionIds !== undefined && !Array.isArray(args.sessionIds)) {
+          return { ok: false, action: 'backup', text: 'ERROR: sessionIds must be an array of strings.' }
+        }
+        if (args.backupDir !== undefined && typeof args.backupDir !== 'string') {
+          return { ok: false, action: 'backup', text: 'ERROR: backupDir must be a string.' }
+        }
+        try {
+          const result = await cleaner.backupSessions({
+            ...(all ? { all: true } : { ids: args.sessionIds }),
+            ...(args.backupDir === undefined ? {} : { backupDir: args.backupDir }),
+          })
+          const lines = [
+            `Backed up and removed ${result.backedUpCount} archived session(s); backup-only ${result.backupOnlyCount}; failed ${result.failedCount}; skipped ${result.skippedCount}; reclaimed ${formatBytes(result.freedBytes)}. Remaining archived: ${result.remainingArchived.length}. Backup folder: ${result.backupDir}`,
+          ]
+          for (const row of result.results) {
+            const label = typeof row.title === 'string' && row.title !== '' ? ` — ${row.title}` : ''
+            if (row.status === 'backed-up') lines.push(`- BACKED UP ${row.id}${label} -> ${row.backupId}`)
+            else if (row.status === 'backup-only') lines.push(`- BACKUP ONLY ${row.id}${label} -> ${row.backupId}: original not removed (${row.code}: ${row.message ?? ''})`)
+            else if (row.status === 'failed') lines.push(`- FAILED ${row.id}${label}: ${row.code}: ${row.message ?? ''}`)
+            else lines.push(`- SKIPPED ${row.id}${label}: ${row.code}: ${row.message ?? ''}`)
+          }
+          return { ok: result.ok, action: 'backup', text: lines.join('\n'), summary: result }
+        } catch (error) {
+          return { ok: false, action: 'backup', text: `ERROR: ${error instanceof Error ? error.message : String(error)}` }
+        }
+      }
+      if (args.action === 'restore') {
+        if (!Array.isArray(args.backupIds) || args.backupIds.length === 0 || args.backupIds.some(id => typeof id !== 'string' || id === '')) {
+          return { ok: false, action: 'restore', text: 'ERROR: action="restore" needs a non-empty backupIds array of strings.' }
+        }
+        if (args.backupDir !== undefined && typeof args.backupDir !== 'string') {
+          return { ok: false, action: 'restore', text: 'ERROR: backupDir must be a string.' }
+        }
+        try {
+          const result = await cleaner.restoreBackups({
+            backupIds: args.backupIds,
+            ...(args.backupDir === undefined ? {} : { backupDir: args.backupDir }),
+          })
+          const lines = [
+            `Restored ${result.restoredCount} backup(s); skipped ${result.skippedCount}; failed ${result.failedCount}. Remaining archived: ${result.remainingArchived.length}. Backup folder: ${result.backupDir}`,
+          ]
+          for (const row of result.results) {
+            const label = typeof row.title === 'string' && row.title !== '' ? ` — ${row.title}` : ''
+            if (row.status === 'restored') lines.push(`- RESTORED ${row.backupId}${label} (${row.rootId})`)
+            else if (row.status === 'failed') lines.push(`- FAILED ${row.backupId}${label}: ${row.code}: ${row.message ?? ''}`)
+            else lines.push(`- SKIPPED ${row.backupId}${label}: ${row.code}: ${row.message ?? ''}`)
+          }
+          return { ok: result.ok, action: 'restore', text: lines.join('\n'), summary: result }
+        } catch (error) {
+          return { ok: false, action: 'restore', text: `ERROR: ${error instanceof Error ? error.message : String(error)}` }
+        }
+      }
       if (args.action !== 'delete') {
-        return { ok: false, action: String(args.action ?? ''), text: 'ERROR: action must be "list" or "delete".' }
+        return { ok: false, action: String(args.action ?? ''), text: 'ERROR: action must be "list", "delete", "backup", "list_backups", or "restore".' }
       }
       const hasIds = Array.isArray(args.sessionIds) && args.sessionIds.length > 0
       const all = args.all === true
@@ -303,6 +480,29 @@ export function apply(ctx) {
         },
       }, label))
 
+      const readPostJson = async (request, response) => {
+        if (headerText(request.headers[PROTOCOL_HEADER]) !== '1') {
+          sendJson(response, 400, { ok: false, error: 'missing-protocol-header', message: 'Missing archive-cleaner request header.' })
+          return undefined
+        }
+        const contentType = headerText(request.headers['content-type']).toLowerCase()
+        if (!contentType.startsWith('application/json')) {
+          sendJson(response, 415, { ok: false, error: 'unsupported-media-type', message: 'Content-Type must be application/json.' })
+          return undefined
+        }
+        try {
+          return await readJsonBody(request, MAX_BODY_BYTES)
+        } catch (error) {
+          const tooLarge = error?.code === 'BODY_TOO_LARGE'
+          sendJson(response, tooLarge ? 413 : 400, {
+            ok: false,
+            error: tooLarge ? 'body-too-large' : 'invalid-json',
+            message: error instanceof Error ? error.message : String(error),
+          })
+          return undefined
+        }
+      }
+
       register({
         kind: 'exact',
         path: ROUTE.state,
@@ -313,12 +513,38 @@ export function apply(ctx) {
             return
           }
           const listed = await cleaner.listArchived()
+          const settings = await cleaner.getSettings()
+          let backupDir = settings.backupDir
+          let backups = []
+          let backupsError = null
+          let requestedDir = null
+          try {
+            requestedDir = new URL(request.url ?? '/', 'http://127.0.0.1').searchParams.get('backupDir')
+          } catch { /* malformed URL falls back to the saved folder */ }
+          if (requestedDir !== null && requestedDir !== '') {
+            try {
+              const scanned = await cleaner.listBackups(requestedDir)
+              backupDir = scanned.backupDir
+              backups = scanned.backups
+            } catch (error) {
+              backupsError = error instanceof Error ? error.message : String(error)
+            }
+          } else {
+            try {
+              backups = (await cleaner.listBackups(backupDir)).backups
+            } catch (error) {
+              backupsError = error instanceof Error ? error.message : String(error)
+            }
+          }
           const payload = {
             ok: true,
             version: cleaner.version,
             count: listed.count,
             items: listed.items,
             deleting: listed.busy,
+            settings: { backupDir, defaultBackupDir: settings.defaultBackupDir },
+            backups,
+            backupsError,
           }
           if (request.method === 'HEAD') {
             response.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
@@ -382,6 +608,137 @@ export function apply(ctx) {
           sendJson(response, 200, result)
         },
       }, 'archive-cleaner.delete')
+
+      register({
+        kind: 'exact',
+        path: ROUTE.backup,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST', 'cache-control': 'no-store' })
+            response.end()
+            return
+          }
+          const body = await readPostJson(request, response)
+          if (body === undefined) return
+          const all = body !== null && typeof body === 'object' && body.all === true
+          const ids = body !== null && typeof body === 'object' && Array.isArray(body.ids) ? body.ids : undefined
+          if ((all && ids !== undefined) || (!all && (ids === undefined || ids.length === 0))) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'Send either a non-empty ids array or all: true.' })
+            return
+          }
+          if (ids !== undefined && (ids.length > 10000 || ids.some(id => typeof id !== 'string' || id.length === 0))) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'ids must contain non-empty strings.' })
+            return
+          }
+          const backupDir = body !== null && typeof body === 'object' ? body.backupDir : undefined
+          if (backupDir !== undefined && (typeof backupDir !== 'string' || backupDir.length > 4096)) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'backupDir must be a path string.' })
+            return
+          }
+          try {
+            const result = await cleaner.backupSessions({
+              ...(all ? { all: true } : { ids }),
+              ...(backupDir === undefined ? {} : { backupDir }),
+            })
+            sendJson(response, 200, result)
+          } catch (error) {
+            if (error?.code === 'INVALID_REQUEST' || String(error?.code ?? '').startsWith('BACKUP_DIR_')) {
+              sendJson(response, 400, { ok: false, error: 'invalid-request', message: error.message })
+              return
+            }
+            throw error
+          }
+        },
+      }, 'archive-cleaner.backup')
+
+      register({
+        kind: 'exact',
+        path: ROUTE.restore,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST', 'cache-control': 'no-store' })
+            response.end()
+            return
+          }
+          const body = await readPostJson(request, response)
+          if (body === undefined) return
+          const backupIds = body !== null && typeof body === 'object' && Array.isArray(body.backupIds) ? body.backupIds : undefined
+          if (backupIds === undefined || backupIds.length === 0 || backupIds.length > 1000 || backupIds.some(id => typeof id !== 'string' || id.length === 0 || id.length > 256)) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'backupIds must be a non-empty array of backup ids.' })
+            return
+          }
+          const backupDir = body !== null && typeof body === 'object' ? body.backupDir : undefined
+          if (backupDir !== undefined && (typeof backupDir !== 'string' || backupDir.length > 4096)) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'backupDir must be a path string.' })
+            return
+          }
+          try {
+            const result = await cleaner.restoreBackups({
+              backupIds,
+              ...(backupDir === undefined ? {} : { backupDir }),
+            })
+            sendJson(response, 200, result)
+          } catch (error) {
+            if (error?.code === 'INVALID_REQUEST' || String(error?.code ?? '').startsWith('BACKUP_DIR_')) {
+              sendJson(response, 400, { ok: false, error: 'invalid-request', message: error.message })
+              return
+            }
+            throw error
+          }
+        },
+      }, 'archive-cleaner.restore')
+
+      register({
+        kind: 'exact',
+        path: ROUTE.settings,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST', 'cache-control': 'no-store' })
+            response.end()
+            return
+          }
+          const body = await readPostJson(request, response)
+          if (body === undefined) return
+          const backupDir = body !== null && typeof body === 'object' ? body.backupDir : undefined
+          if (typeof backupDir !== 'string' || backupDir.length > 4096) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'backupDir must be a path string.' })
+            return
+          }
+          try {
+            const saved = await cleaner.saveBackupDir(backupDir)
+            const scanned = await cleaner.listBackups(saved)
+            const settings = await cleaner.getSettings()
+            sendJson(response, 200, { ok: true, settings, backups: scanned.backups })
+          } catch (error) {
+            if (String(error?.code ?? '').startsWith('BACKUP_DIR_')) {
+              sendJson(response, 400, { ok: false, error: 'invalid-backup-dir', message: error.message })
+              return
+            }
+            throw error
+          }
+        },
+      }, 'archive-cleaner.settings')
+
+      register({
+        kind: 'exact',
+        path: ROUTE.pickDirectory,
+        handler: async (request, response) => {
+          if (request.method !== 'POST') {
+            response.writeHead(405, { allow: 'POST', 'cache-control': 'no-store' })
+            response.end()
+            return
+          }
+          const body = await readPostJson(request, response)
+          if (body === undefined) return
+          const initialDir = body !== null && typeof body === 'object' ? body.initialDir : undefined
+          if (initialDir !== undefined && (typeof initialDir !== 'string' || initialDir.length > 4096)) {
+            sendJson(response, 400, { ok: false, error: 'invalid-request', message: 'initialDir must be a path string.' })
+            return
+          }
+          const picked = await pickDirectory(initialDir)
+          sendJson(response, 200, picked)
+        },
+      }, 'archive-cleaner.pick-directory')
 
       register({
         kind: 'exact',

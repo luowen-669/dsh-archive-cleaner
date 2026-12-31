@@ -1,6 +1,6 @@
 # Architecture and security boundaries
 
-This document describes the implementation shipped as `dsh-archives-manager@1.7.0`
+This document describes the implementation shipped as `dsh-archives-manager@1.8.0`
 against DeepSeek Harness `0.4.0-rc.2`. It is intended for contributors, plugin
 reviewers, and maintainers adapting the integration after a DSH upgrade.
 
@@ -408,3 +408,56 @@ matching `v*` tag. `.github/workflows/release.yml` runs the checks, packs the
 tarball, publishes through npm trusted publishing (GitHub Actions OIDC), waits
 for the registry to expose the new version, and then creates the GitHub
 Release. No npm publishing token is stored in the repository or GitHub Secrets.
+
+## 12. Backup and restore
+
+The backup pipeline lives in `lib/backup.js` (filesystem and hashing helpers)
+and the backup/restore methods of `lib/cleaner.js`. It shares the deletion
+serialization slot, so backup, delete, and restore never overlap.
+
+**Backup location.** `POST /archive-cleaner/settings` accepts only an absolute
+folder path outside `sessionPersistence` roots and outside
+`$DSH_HOME/attachments`; a drive/filesystem root is refused. The chosen path is
+stored atomically in `$DSH_HOME/archive-manager/settings.json`. The default is
+`$DSH_HOME/archived-backups`. `POST /archive-cleaner/pick-directory` opens the
+HOST operating system's folder picker (Windows PowerShell FolderBrowserDialog,
+macOS `osascript`, Linux `zenity`/`kdialog`); typing the path always remains
+available when no picker is installed.
+
+**Package format.** Each root session gets one directory below the backup root:
+`<timestamp>-<short-id>-<nonce>/`. `manifest.json` records format
+`dsh-archives-manager-backup` version 1, root id, title, archive position,
+workspace snapshot (id, title, original `sessionIds` order), every member
+(root, subagent and side-conversation descendants), each member's original
+session-root-relative storage paths, all copied files with size and SHA-256,
+and every copied attachment path with size and SHA-256. Session files live
+under `sessions/<member-id>/<storage-index>/…`; attachment files keep their
+`objects/`, `file-objects/`, or `files/` relative layout under `attachments/`.
+Projection checkpoints, search indexes, and derived request-image caches are
+derived data and are not backed up; DSH rebuilds them from the restored log.
+
+**Write then remove.** `backupSessions()` copies and hashes every file, writes
+the manifest last, re-reads every recorded file and checks its size and hash,
+and only then calls the same `deleteTargets()` path used by permanent deletion.
+If verification fails the incomplete package directory is removed and the
+original session is untouched. If the original cannot be removed after a
+verified backup, the row is reported as `backup-only` and the package remains
+restorable.
+
+**Restore.** `restoreBackups()` validates manifest shape and every relative path
+(no absolute paths, backslashes, `.`/`..`, or paths escaping the package or
+session root), verifies every recorded file hash before touching DSH, and
+refuses to overwrite a session that already exists. Session files are copied
+into sibling staging paths first; only after every member, attachment, and hash
+check succeeds are they renamed into their original session-root-relative
+locations. Missing attachments are restored; existing content-addressed
+attachments are left as they are. Persistence and query caches for restored ids
+are invalidated, the original workspace entity receives each restored session
+through `attachSession()` and is reordered to the manifest's workspace order, and
+the root id is returned to `archivedSessionIds` through `archiveSession()` with a
+direct registry-state fallback. `api-session/added` is emitted for restored
+members so the open Web session list can pick them up without a restart.
+
+**Agent tool parity.** `archived_sessions` exposes `backup`, `list_backups`, and
+`restore` with the same folder validation, serialization, and result objects as
+the dialog's HTTP routes.

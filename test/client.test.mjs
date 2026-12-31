@@ -317,3 +317,104 @@ test('outcome classification never paints partial, skipped, unregistered, or war
   assert.equal(mixed.registryOnly, 1)
   assert.match(resultSummary({ freedBytes: 42, results: [] }, mixed, t).detail, /其中 1 个仅清理了残留登记/)
 })
+
+test('manager dialog names the window, exposes backups and restore, and ships new translations', () => {
+  const { dictionaries } = activate()
+  const zh = dictionaries.archiveCleaner.zh
+  const en = dictionaries.archiveCleaner.en
+  assert.equal(zh['dialog.title.all'], '管理已归档')
+  assert.equal(zh['dialog.title.one'], '管理已归档')
+  assert.equal(en['dialog.title.all'], 'Manage archived')
+  assert.equal(zh['dialog.backupButton'], '备份所选…')
+  assert.equal(zh['dialog.restoreButton'], '恢复')
+  assert.match(zh['tabs.backups'], /备份/)
+  assert.match(zh['dialog.backupLocationHint'], /备份/)
+  assert.match(en['dialog.backupLocationPlaceholder'], /absolute folder path/i)
+  assert.match(zh['confirm.backupNote'], /校验成功后/)
+  assert.match(en['confirm.backupNote'], /write is verified/)
+  assert.match(zh['results.restoreNote'], /归档状态/)
+  for (const literal of [
+    "data-ac-tab': 'archived'", "data-ac-tab': 'backups'", "'data-ac-backup': ''",
+    "'data-ac-restore': backup.id", "id: 'dsh-ac-backup-location'", '/archive-cleaner/backup',
+    '/archive-cleaner/restore', '/archive-cleaner/settings', '/archive-cleaner/pick-directory',
+  ]) {
+    assert.equal(source.includes(literal), true, literal)
+  }
+  assert.match(source, /onChange: event => store\.setBackupDir\(event\.target\.value\)/)
+  assert.match(source, /store\.askConfirm\('backup'\)/)
+  assert.match(source, /store\.confirmBackup\(\)/)
+  assert.match(source, /store\.restoreBackup\(backup\.id\)/)
+  assert.equal(source.includes('dsh-archive-cleaner-luowen'), false)
+})
+
+test('backup and restore outcomes distinguish success, backup-only, skipped, failed, and warnings', () => {
+  const { plugin, dictionaries } = activate()
+  const { backupOutcomeOf, titleKeyOfBackupOutcome, backupSummary, restoreOutcomeOf, titleKeyOfRestoreOutcome, restoreSummary } = plugin._internals
+  const dict = dictionaries.archiveCleaner.zh
+  const t = (key, params) => {
+    const template = dict[key] ?? key
+    return params === undefined ? template : template.replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match)
+  }
+
+  const clean = backupOutcomeOf({
+    backedUpCount: 2, backupOnlyCount: 0, failedCount: 0, skippedCount: 0, freedBytes: 2048,
+    results: [{ id: 'a', status: 'backed-up', backupId: 'b1', warnings: [] }],
+  })
+  assert.equal(clean.code, 'success')
+  assert.equal(clean.tone, 'success')
+  assert.equal(titleKeyOfBackupOutcome(clean), 'results.backupTitle')
+  assert.equal(backupSummary({ freedBytes: 2048 }, clean, t).summary, '已备份并移出 2 个会话，释放 2.00 KB。')
+
+  const only = backupOutcomeOf({
+    backedUpCount: 0, backupOnlyCount: 1, failedCount: 0, skippedCount: 0, freedBytes: 0,
+    results: [{ id: 'a', status: 'backup-only', backupId: 'b1', code: 'session-busy', warnings: [] }],
+  })
+  assert.equal(only.code, 'backup-only')
+  assert.equal(only.tone, 'warning')
+  assert.equal(titleKeyOfBackupOutcome(only), 'results.backupOnlyTitle')
+  assert.match(backupSummary({ freedBytes: 0 }, only, t).summary, /1 个备份已保存但原会话仍在/)
+
+  const partial = backupOutcomeOf({
+    backedUpCount: 1, backupOnlyCount: 0, failedCount: 0, skippedCount: 1, freedBytes: 100,
+    results: [
+      { id: 'a', status: 'backed-up', backupId: 'b1', warnings: [] },
+      { id: 'b', status: 'skipped', code: 'session-live', warnings: [] },
+    ],
+  })
+  assert.equal(partial.code, 'partial-skipped')
+  assert.equal(partial.tone, 'warning')
+  assert.equal(titleKeyOfBackupOutcome(partial), 'results.backupPartialTitle')
+
+  const failed = backupOutcomeOf({
+    backedUpCount: 0, backupOnlyCount: 0, failedCount: 1, skippedCount: 0, freedBytes: 0,
+    results: [{ id: 'a', status: 'failed', code: 'backup-failed', warnings: [] }],
+  })
+  assert.equal(failed.code, 'failed')
+  assert.equal(failed.tone, 'error')
+  assert.equal(titleKeyOfBackupOutcome(failed), 'results.backupFailedTitle')
+
+  const warn = backupOutcomeOf({
+    backedUpCount: 1, backupOnlyCount: 0, failedCount: 0, skippedCount: 0, freedBytes: 10,
+    results: [{ id: 'a', status: 'backed-up', backupId: 'b1', warnings: [{ code: 'attachment-scan', message: 'x' }] }],
+    attachments: { skipped: false, warnings: [] },
+  })
+  assert.equal(warn.code, 'warnings')
+  assert.equal(warn.warnings, 1)
+
+  const restored = restoreOutcomeOf({
+    restoredCount: 1, skippedCount: 0, failedCount: 0,
+    results: [{ backupId: 'b1', rootId: 'a', status: 'restored', warnings: [] }],
+  })
+  assert.equal(restored.code, 'success')
+  assert.equal(titleKeyOfRestoreOutcome(restored), 'results.restoreTitle')
+  assert.equal(restoreSummary({}, restored, t).summary, '已恢复 1 个备份回归档列表。')
+
+  const corrupt = restoreOutcomeOf({
+    restoredCount: 0, skippedCount: 0, failedCount: 1,
+    results: [{ backupId: 'b1', status: 'failed', code: 'backup_corrupt', warnings: [] }],
+  })
+  assert.equal(corrupt.code, 'failed')
+  assert.equal(corrupt.tone, 'error')
+  assert.equal(titleKeyOfRestoreOutcome(corrupt), 'results.restoreFailedTitle')
+  assert.match(restoreSummary({}, corrupt, t).summary, /没有备份被恢复/)
+})
