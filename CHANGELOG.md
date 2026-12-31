@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-31
+
+### Fixed
+
+- Saving or browsing the backup location keeps keyboard focus inside the
+  dialog: when the focused input/button becomes disabled during the operation,
+  focus returns to the location field (or the dialog) instead of falling to the
+  page behind the modal.
+- Returning from restore results switches back to the **Archived** tab so the
+  restored row is immediately visible.
+- Backup-location validation errors are localized in Chinese and English
+  instead of showing raw Host messages.
+- The dialog tabs now expose a complete ARIA tab relationship
+  (`tablist`/`tab`/`tabpanel`, `aria-controls`, roving `tabIndex`, Left/Right
+  arrow navigation), and the Archived tab uses the archive-box icon rather than
+  a trash can.
+- Version and diagnostics report `1.8.1`.
+
 ## [1.8.0] - 2026-12-31
 
 ### Added
@@ -602,7 +620,8 @@ First public release. Runtime baseline: DeepSeek Harness `0.3.0-rc.4`, Node.js
   restart is recommended after first installation so resident agents created
   before handle tracking become cold and deletable.
 
-[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/luowen-669/dsh-archives-manager/compare/v1.8.1...HEAD
+[1.8.1]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.8.1
 [1.8.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.8.0
 [1.7.0]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.7.0
 [1.6.6]: https://github.com/luowen-669/dsh-archives-manager/releases/tag/v1.6.6

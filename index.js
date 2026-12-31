@@ -600,7 +600,7 @@ export function apply(ctx) {
             result = await cleaner.deleteSessions(all ? { all: true } : { ids })
           } catch (error) {
             if (error?.code === 'INVALID_REQUEST') {
-              sendJson(response, 400, { ok: false, error: 'invalid-request', message: error.message })
+              sendJson(response, 400, { ok: false, error: 'invalid-request', code: error.code, message: error.message })
               return
             }
             throw error
@@ -643,7 +643,7 @@ export function apply(ctx) {
             sendJson(response, 200, result)
           } catch (error) {
             if (error?.code === 'INVALID_REQUEST' || String(error?.code ?? '').startsWith('BACKUP_DIR_')) {
-              sendJson(response, 400, { ok: false, error: 'invalid-request', message: error.message })
+              sendJson(response, 400, { ok: false, error: 'invalid-request', code: error.code, message: error.message })
               return
             }
             throw error
@@ -680,7 +680,7 @@ export function apply(ctx) {
             sendJson(response, 200, result)
           } catch (error) {
             if (error?.code === 'INVALID_REQUEST' || String(error?.code ?? '').startsWith('BACKUP_DIR_')) {
-              sendJson(response, 400, { ok: false, error: 'invalid-request', message: error.message })
+              sendJson(response, 400, { ok: false, error: 'invalid-request', code: error.code, message: error.message })
               return
             }
             throw error
@@ -711,7 +711,7 @@ export function apply(ctx) {
             sendJson(response, 200, { ok: true, settings, backups: scanned.backups })
           } catch (error) {
             if (String(error?.code ?? '').startsWith('BACKUP_DIR_')) {
-              sendJson(response, 400, { ok: false, error: 'invalid-backup-dir', message: error.message })
+              sendJson(response, 400, { ok: false, error: 'invalid-backup-dir', code: error.code, message: error.message })
               return
             }
             throw error

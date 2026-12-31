@@ -9,7 +9,8 @@ issues even when they are not remote-code-execution vulnerabilities.
 
 | Version | Supported | Runtime baseline |
 |---|---|---|
-| 1.8.0 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.8.1 | Yes | DSH `0.4.0-rc.2`, Node.js 22.13+ |
+| 1.8.0 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: dialog focus and accessibility fixes in 1.8.1) |
 | 1.7.0 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: backup/restore management added in 1.8.0) |
 | 1.6.6 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: package renamed to `dsh-archives-manager` in 1.7.0) |
 | 1.6.5 | No | DSH `0.4.0-rc.2`, Node.js 22.13+ (superseded: overview wording refined in 1.6.6) |

@@ -1,6 +1,6 @@
 {
   "name": "dsh-archives-manager",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Manage archived DeepSeek Harness sessions: back them up to a user-chosen folder and restore them in the same dialog, or permanently delete them with cascade cleanup, an archived_sessions agent tool, and built-in npm updates.",
   "author": "dsh-archives-manager contributors",
   "homepage": "https://github.com/luowen-669/dsh-archives-manager#readme",

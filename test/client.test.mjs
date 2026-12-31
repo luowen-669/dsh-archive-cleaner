@@ -345,6 +345,16 @@ test('manager dialog names the window, exposes backups and restore, and ships ne
   assert.match(source, /store\.confirmBackup\(\)/)
   assert.match(source, /store\.restoreBackup\(backup\.id\)/)
   assert.equal(source.includes('dsh-archive-cleaner-luowen'), false)
+  assert.match(zh['dirError.BACKUP_DIR_NOT_ABSOLUTE'], /绝对路径/)
+  assert.match(en['dirError.BACKUP_DIR_INSIDE_SESSIONS'], /cannot be inside/)
+  for (const literal of [
+    "'aria-controls': 'dsh-ac-panel-archived'", "'aria-controls': 'dsh-ac-panel-backups'",
+    "role: 'tabpanel'", "event.key !== 'ArrowLeft' && event.key !== 'ArrowRight'",
+    "s.savingLocation, s.picking, s.locationNotice, s.actionError",
+    "tab: 'archived'",
+  ]) {
+    assert.equal(source.includes(literal), true, literal)
+  }
 })
 
 test('backup and restore outcomes distinguish success, backup-only, skipped, failed, and warnings', () => {

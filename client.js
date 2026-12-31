@@ -112,6 +112,11 @@ window.__ModuleLoader__.load({
         'warning.workspace-order': '会话在工作区中的顺序未能恢复',
         'warning.registry-restore': '归档登记未能更新',
         'warning.delete-failed': '移除原会话失败',
+        'dirError.BACKUP_DIR_REQUIRED': '请先填写备份位置。',
+        'dirError.BACKUP_DIR_NOT_ABSOLUTE': '备份位置必须是绝对路径，例如 D:\\DSH 备份。',
+        'dirError.BACKUP_DIR_ROOT': '请选择文件夹，不能直接使用盘符或文件系统根目录。',
+        'dirError.BACKUP_DIR_INSIDE_SESSIONS': '备份位置不能位于 DSH 的会话存储目录内。',
+        'dirError.BACKUP_DIR_INSIDE_ATTACHMENTS': '备份位置不能位于 DSH 的附件存储目录内。',
         'dialog.badge.inUse': '使用中',
         'dialog.badge.registryOnly': '仅剩登记',
         'dialog.badge.unreadable': '日志不可读',
@@ -294,6 +299,11 @@ window.__ModuleLoader__.load({
         'warning.workspace-order': 'Workspace session order could not be restored',
         'warning.registry-restore': 'The archive registry could not be updated',
         'warning.delete-failed': 'The original session could not be removed',
+        'dirError.BACKUP_DIR_REQUIRED': 'Choose a backup folder first.',
+        'dirError.BACKUP_DIR_NOT_ABSOLUTE': 'The backup folder must be an absolute path, for example D:\\DSH backups.',
+        'dirError.BACKUP_DIR_ROOT': 'Choose a folder, not a drive or filesystem root.',
+        'dirError.BACKUP_DIR_INSIDE_SESSIONS': 'The backup folder cannot be inside the DSH session storage.',
+        'dirError.BACKUP_DIR_INSIDE_ATTACHMENTS': 'The backup folder cannot be inside the DSH attachment storage.',
         'dialog.badge.inUse': 'In use',
         'dialog.badge.registryOnly': 'Registry only',
         'dialog.badge.unreadable': 'Unreadable log',
@@ -802,6 +812,11 @@ const CSS = `
       function hostFailure(error) {
         if (error && error.code === 'timeout') return t('error.timeout')
         if (error && error.code === 'network') return t('error.network')
+        if (error && typeof error.code === 'string') {
+          const key = `dirError.${error.code}`
+          const translated = t(key)
+          if (translated !== key) return translated
+        }
         return error instanceof Error && error.message ? error.message : String(error)
       }
 
@@ -988,7 +1003,10 @@ const CSS = `
 
       function backToList() {
         if (state.deleting) return
-        set({ confirming: false, confirmKind: null, results: null, resultKind: null, actionError: null })
+        set({
+          confirming: false, confirmKind: null, results: null, resultKind: null, actionError: null,
+          ...(state.resultKind === 'restore' ? { tab: 'archived' } : {}),
+        })
       }
 
       async function confirmDelete() {
@@ -1434,7 +1452,7 @@ const CSS = `
             }
             if (!response.ok) {
               throw Object.assign(new Error(data?.message || data?.error || `${response.status} ${response.statusText}`), {
-                code: data?.error || 'http-error', status: response.status,
+                code: data?.code || data?.error || 'http-error', status: response.status,
               })
             }
             if (data === null) throw new Error('The host returned an empty response.')
@@ -1539,11 +1557,15 @@ const CSS = `
               }
             } else if (s.phase === 'ready') {
               const active = document.activeElement
-              if (!(active instanceof HTMLElement) || !root.contains(active)) root.focus({ preventScroll: true })
+              if (!(active instanceof HTMLElement) || !root.contains(active)) {
+                const location = root.querySelector('#dsh-ac-backup-location')
+                if (location instanceof HTMLElement && !location.disabled) location.focus({ preventScroll: true })
+                else root.focus({ preventScroll: true })
+              }
             } else if (!root.contains(document.activeElement)) {
               root.focus({ preventScroll: true })
             }
-          }, [open, s.phase, s.confirming, s.deleting, s.results, s.tab, s.resultKind, s.backupsPhase])
+          }, [open, s.phase, s.confirming, s.deleting, s.results, s.tab, s.resultKind, s.backupsPhase, s.savingLocation, s.picking, s.locationNotice, s.actionError])
 
           if (!open) return null
 
@@ -1874,9 +1896,13 @@ const CSS = `
           } else if (showingBusy) {
             body = h('div', { className: 'dsh-ac-body' }, renderBusy())
           } else if (s.tab === 'backups') {
-            body = h('div', { className: 'dsh-ac-body' }, renderBackups())
+            body = h('div', {
+              className: 'dsh-ac-body', role: 'tabpanel', id: 'dsh-ac-panel-backups', 'aria-labelledby': 'dsh-ac-tab-backups',
+            }, renderBackups())
           } else {
-            body = h('div', { className: 'dsh-ac-body' }, renderReadyArchived())
+            body = h('div', {
+              className: 'dsh-ac-body', role: 'tabpanel', id: 'dsh-ac-panel-archived', 'aria-labelledby': 'dsh-ac-tab-archived',
+            }, renderReadyArchived())
           }
 
           let footer
@@ -2013,16 +2039,32 @@ const CSS = `
                   onClick: () => store.close(),
                 }, h(CloseIcon, { size: 14 }))),
               showingTabs
-                ? h('div', { className: 'dsh-ac-tabs', role: 'tablist' },
+                ? h('div', {
+                  className: 'dsh-ac-tabs', role: 'tablist', 'aria-label': t('dialog.title.all'),
+                  onKeyDown: (event) => {
+                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                    event.preventDefault()
+                    event.stopPropagation()
+                    const next = s.tab === 'archived' ? 'backups' : 'archived'
+                    store.setTab(next)
+                    setTimeout(() => {
+                      dialogRef.current?.querySelector(`[data-ac-tab="${next}"]`)?.focus({ preventScroll: true })
+                    }, 0)
+                  },
+                },
                   h('button', {
                     type: 'button', role: 'tab', className: 'dsh-ac-tab',
+                    id: 'dsh-ac-tab-archived', 'aria-controls': 'dsh-ac-panel-archived',
                     'aria-selected': s.tab === 'archived' ? 'true' : 'false',
+                    tabIndex: s.tab === 'archived' ? 0 : -1,
                     'data-ac-tab': 'archived', disabled: busy,
                     onClick: () => store.setTab('archived'),
-                  }, h(TrashIcon, { size: 14 }), t('tabs.archived', { count: s.items.length })),
+                  }, h(ArchiveIcon, { size: 14 }), t('tabs.archived', { count: s.items.length })),
                   h('button', {
                     type: 'button', role: 'tab', className: 'dsh-ac-tab',
+                    id: 'dsh-ac-tab-backups', 'aria-controls': 'dsh-ac-panel-backups',
                     'aria-selected': s.tab === 'backups' ? 'true' : 'false',
+                    tabIndex: s.tab === 'backups' ? 0 : -1,
                     'data-ac-tab': 'backups', disabled: busy,
                     onClick: () => store.setTab('backups'),
                   }, h(BackupIcon, { size: 14 }), t('tabs.backups', { count: s.backups.length })))
